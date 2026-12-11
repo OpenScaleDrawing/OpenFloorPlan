@@ -5,6 +5,6 @@
   ],
   "openings": [
     { "id": "door-1", "wall": "w1", "kind": "door", "position": 2.0, "width": 2.0,
-      "operation": "revolving" }
+      "operation": "telescopicSliding" }
   ]
 }

@@ -323,7 +323,7 @@
           "not": { "required": ["level"] },
           "properties": {
             "wall": { "$ref": "#/$defs/id" },
-            "kind": { "enum": ["door", "window", "doorway"] },
+            "kind": { "enum": ["door", "gate", "window", "doorway"] },
             "anchor": { "$ref": "#/$defs/wallEnd" },
             "position": { "$ref": "#/$defs/length" },
             "width": { "$ref": "#/$defs/positiveLength" },
@@ -335,6 +335,7 @@
             "archRise": { "$ref": "#/$defs/positiveLength" },
             "leaves": { "type": "integer", "minimum": 1, "default": 1 },
             "glazed": { "type": "boolean", "default": false },
+            "leafConstruction": { "enum": ["solid", "open"] },
             "hingeEnd": { "$ref": "#/$defs/wallEnd" },
             "swingSide": { "$ref": "#/$defs/side" },
             "openAngle": { "type": "number", "minimum": 0, "maximum": 360 },
@@ -344,10 +345,10 @@
           }
         },
         {
-          "if": { "properties": { "kind": { "const": "door" } } },
+          "if": { "properties": { "kind": { "enum": ["door", "gate"] } } },
           "then": {
             "properties": {
-              "operation": { "enum": ["swing", "pocket", "sliding", "slidingFace", "folding", "verticalSliding"] }
+              "operation": { "enum": ["swing", "doubleActing", "pocket", "sliding", "slidingFace", "folding", "verticalSliding", "rollUp", "revolving"] }
             }
           }
         },
@@ -361,7 +362,7 @@
         },
         {
           "if": { "properties": { "kind": { "const": "doorway" } } },
-          "then": { "not": { "required": ["operation"] } }
+          "then": { "not": { "anyOf": [ { "required": ["operation"] }, { "required": ["leafConstruction"] } ] } }
         }
       ]
     },

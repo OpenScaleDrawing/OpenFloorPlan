@@ -736,12 +736,12 @@ own list and name their wall.
 | Property | Type | Required | Meaning |
 |---|---|---|---|
 | `wall` | string | yes | The `id` of the host wall. MUST be a wall, not a separator. |
-| `kind` | string | yes | `"door"`, `"window"` or `"doorway"` (an opening with no leaf). |
+| `kind` | string | yes | `"door"`, `"gate"`, `"window"` or `"doorway"` (an opening with no leaf). A gate is a door in a fence, railing or garden wall; it takes the same properties and operations as a door. |
 | `anchor` | string | no | `"start"` (default) or `"end"`: the wall end the position is measured from. |
 | `position` | number | yes | Distance along the reference line from the `anchor` end to the **centre** of the opening, in metres. |
 | `width` | number | yes | The structural opening: the width of the hole in the wall, in metres. |
-| `height` | number | no | The structural height, in metres. Default 2.0 for doors and doorways, 1.2 for windows. |
-| `sillHeight` | number | no | Height of the bottom of the opening above the level's floor. Default 0 for doors and doorways, 0.9 for windows. |
+| `height` | number | no | The structural height, in metres. Default 2.0 for doors, gates and doorways, 1.2 for windows. |
+| `sillHeight` | number | no | Height of the bottom of the opening above the level's floor. Default 0 for doors, gates and doorways, 0.9 for windows. |
 | `inset` | number | no | Where the frame (or, without a frame, the leaf) sits in the wall's thickness: the distance from the face named by `insetFace` to the nearest face of the frame. Default 0. |
 | `insetFace` | string | no | `"left"` (default) or `"right"`. |
 
@@ -770,6 +770,7 @@ An opening SHOULD lie within its wall: `position - width / 2 >= 0` and
 | `operation` | string | see below | How the leaf moves. |
 | `leaves` | integer | 1 | Number of leaves (for a window, opening panes). |
 | `glazed` | boolean | `false` | Whether a door's leaves are glazed. |
+| `leafConstruction` | string | `"solid"` for doors, `"open"` for gates | `"solid"` or `"open"` (bars or railings you can see through), so a gate in railings draws as railings. Doors and gates only. |
 | `hingeEnd` | string | `"start"` | Which wall end the leaf is hinged on, slides towards, or folds towards when opening. |
 | `swingSide` | string | `"left"` | Which side of the wall the leaf opens into (swing, folding), or is on (sliding, pocket, vertical sliding). For a window, the side it opens towards. |
 | `openAngle` | number | 0 | For `"swing"`: how far the leaf is open, in degrees from closed. |
@@ -779,21 +780,22 @@ An opening SHOULD lie within its wall: `position - width / 2 >= 0` and
 one meaning whichever side the reader stands on. For a double swing door,
 `hingeEnd` is ignored.
 
-Door operations (default `"swing"`):
+Door and gate operations (default `"swing"`):
 
 | `operation` | Meaning |
 |---|---|
-| `swing` | Hinged leaves that swing open. |
+| `swing` | Hinged leaves that swing open to one side. |
+| `doubleActing` | Hinged leaves that swing both ways (for example a kitchen or café door). `swingSide` gives the side drawn. |
 | `pocket` | Leaves that slide into the wall. |
 | `sliding` | Leaves that slide past each other within the opening. |
 | `slidingFace` | Leaves that slide across the face of the wall (barn door). |
 | `folding` | Leaves that fold against each other (bifold). |
-| `verticalSliding` | A leaf that slides up (for example a garage door). |
+| `verticalSliding` | A leaf that slides up in one piece or in sections (for example an up-and-over or sectional garage door). |
+| `rollUp` | A leaf that rolls up into a coil above the opening (roller door or shutter). |
+| `revolving` | Leaves that turn about a central axis inside a drum. `leaves` is the number of wings; `hingeEnd` and `swingSide` do not apply. |
 
-> **Open (D26/D29):** the door operation list. This list was revised so that
-> an existing tool's door types round-trip. An earlier list, agreed in
-> principle, also had double-acting, roll-up and revolving doors, which this
-> list does not.
+> **Open (D22):** `leafConstruction` is an agent addition alongside the gate,
+> following the 2026-10-09 discussion of gates in railings. Confirm before 0.1.
 
 Window operations (default `"fixed"`):
 
@@ -808,7 +810,7 @@ Window operations (default `"fixed"`):
 | `sliding` | Slides horizontally. |
 | `verticalSliding` | Slides vertically (sash window). |
 
-A doorway has no leaf, so `operation`, `leaves`, `glazed`, `hingeEnd`,
+A doorway has no leaf, so `operation`, `leaves`, `glazed`, `leafConstruction`, `hingeEnd`,
 `swingSide`, `openAngle` and `openFraction` do not apply to it.
 
 ### 14.4 Finishes
