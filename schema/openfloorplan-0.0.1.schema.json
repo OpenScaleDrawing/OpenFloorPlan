@@ -147,7 +147,7 @@
         },
         "cutHeight": { "$ref": "#/$defs/length", "default": 1.2 },
         "offset": { "$ref": "#/$defs/point" },
-        "footprint": { "$ref": "#/$defs/polygon" },
+        "footprint": { "$ref": "#/$defs/ring" },
         "extensions": { "$ref": "#/$defs/extensions" }
       }
     },

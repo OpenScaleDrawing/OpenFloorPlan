@@ -799,7 +799,7 @@ level.
 | `height` | number | 2.4 | The default height of walls on this level, floor to ceiling, in metres. |
 | `cutHeight` | number | 1.2 | Height of the level's cut plane above its floor, in metres (section 13.4). |
 | `offset` | point | `[0, 0]` | Where the level's origin is placed on the 2D drawing (section 13.2). |
-| `footprint` | polygon | | Where the level's floor exists, in the level's coordinates (section 13.4). Absent means the level covers the whole drawing. |
+| `footprint` | ring | | The outer edge of the level's floor, in the level's coordinates (section 13.4). A ring, so it has no holes: a hole in a floor is always a floor opening (section 17.2). Absent means the level covers the whole drawing. |
 | `extensions` | object | | Extension data. |
 
 `height` is floor to ceiling. The floor-to-floor height follows from the next
@@ -818,7 +818,7 @@ gives a `footprint`:
 
 ```json
 { "id": "mezzanine", "name": "Mezzanine", "elevation": 2.7, "height": 2.2,
-  "footprint": { "outer": [[0, 0], [3, 0], [3, 6], [0, 6]] } }
+  "footprint": [[0, 0], [3, 0], [3, 6], [0, 6]] }
 ```
 
 ### 13.2 Coordinates on a level
@@ -1241,7 +1241,8 @@ The handedness of the stair follows from its turns.
 ### 17.2 Floor openings
 
 A floor opening is a hole in a floor: for a staircase, a trapdoor, or a
-double-height space. It is a separate element, so it can be larger or smaller
+double-height space. Every hole in a floor is written this way; a level's
+`footprint` gives only the floor's outer edge (section 13.1). It is a separate element, so it can be larger or smaller
 than the stair below it, or exist with no stair at all.
 
 | Property | Type | Required | Meaning |
