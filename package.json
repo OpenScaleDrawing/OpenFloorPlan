@@ -1,0 +1,15 @@
+{
+  "name": "openfloorplan-spec",
+  "version": "0.0.1",
+  "private": true,
+  "description": "OpenFloorPlan draft specification, JSON Schema, examples and conformance cases.",
+  "license": "SEE LICENSE IN README.md",
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/validate.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  }
+}

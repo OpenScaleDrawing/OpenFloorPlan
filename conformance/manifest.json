@@ -1,0 +1,10 @@
+{
+  "description": "Expected results for each conformance file. 'schema' is what validation against the JSON Schema must give. 'reader' is what a reader must do (spec section 20.2). 'issue', where present, is the reference or identity problem scripts/validate.mjs must detect.",
+  "cases": [
+    { "file": "reject-missing-version.json", "schema": "invalid", "reader": "reject" },
+    { "file": "repair-dangling-wall.json", "schema": "valid", "reader": "repair", "issue": "dangling-reference" },
+    { "file": "repair-duplicate-id.json", "schema": "valid", "reader": "repair", "issue": "duplicate-id" },
+    { "file": "repair-element-missing-property.json", "schema": "invalid", "reader": "repair" },
+    { "file": "repair-unknown-enum.json", "schema": "invalid", "reader": "repair" }
+  ]
+}
