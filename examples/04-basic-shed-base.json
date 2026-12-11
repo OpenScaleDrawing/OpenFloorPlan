@@ -2,10 +2,11 @@
   "openfloorplan": "0.0.1",
   "metadata": {
     "name": "Garden shed base",
-    "description": "A scale drawing that uses only the drawing layer: a concrete base, a path, a tree, dimensions and labels. The first label shows how a tool keeps a live-text template in its own extension.",
-    "generator": { "tool": "hand-written example" }
+    "description": "A scale drawing that uses only the drawing layer: a concrete base, a path, a tree, a gate swing drawn as an arc of an ellipse, dimensions, labels, a compass rose and a scale bar. The first label shows how a tool keeps a live-text template in its own extension.",
+    "generator": { "tool": "hand-written example" },
+    "northAngle": 20
   },
-  "displayUnits": "metric",
+  "displayUnits": "m",
   "shapes": [
     { "id": "base", "name": "Concrete base", "kind": "polygon",
       "outer": [[0, 0], [3, 0], [3, 2.4], [0, 2.4]],
@@ -23,8 +24,8 @@
         { "at": [3, -3.2], "in": [-0.8, 0.2] }
       ],
       "style": { "stroke": "#4f7942" } },
-    { "id": "gate-swing", "name": "Gate swing", "kind": "arc",
-      "center": [6.5, -2.4], "radius": 0.9, "startAngle": 270, "sweep": 90,
+    { "id": "gate-swing", "name": "Gate swing", "kind": "ellipse",
+      "center": [6.5, -2.4], "radiusX": 0.9, "radiusY": 0.9, "startAngle": 270, "sweep": 90,
       "style": { "stroke": "#7f7f7f", "dash": "dotted" } }
   ],
   "dimensions": [
@@ -41,5 +42,11 @@
       "derived": { "position": [5.2, 0.2] },
       "style": { "fill": "#4f7942" } },
     { "id": "label-path", "text": "Gravel path", "size": 0.12, "position": [3.8, -2.1], "rotation": 0 }
+  ],
+  "compasses": [
+    { "id": "compass-1", "position": [7.5, 2.5], "size": 0.8 }
+  ],
+  "scaleBars": [
+    { "id": "scale-1", "position": [1.5, -4.0], "length": 2, "divisions": 4 }
   ]
 }

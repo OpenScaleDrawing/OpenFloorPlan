@@ -47,12 +47,11 @@ function jsonFiles (dir, exclude = []) {
   return names.filter(n => n.endsWith('.json') && !exclude.includes(n)).sort()
 }
 
-const ELEMENT_LISTS = ['shapes', 'labels', 'dimensions', 'images', 'walls', 'separators',
-  'openings', 'rooms', 'areas', 'stairs', 'floorOpenings', 'items']
-const LEVELLED = ['walls', 'separators', 'rooms', 'areas', 'floorOpenings', 'items']
+const ELEMENT_LISTS = ['shapes', 'labels', 'dimensions', 'images', 'compasses', 'scaleBars', 'walls',
+  'separators', 'openings', 'rooms', 'areas', 'stairs', 'floorOpenings', 'items']
 
 // Identity and reference problems the schema cannot see (spec sections 5.1,
-// 12.3, 13, 14, 16, 17, 20.2). Returns a list of { issue, detail }.
+// 6.2, 13, 14, 15, 17, 18, 20.2). Returns a list of { issue, detail }.
 function referenceIssues (doc) {
   const issues = []
   const add = (issue, detail) => issues.push({ issue, detail })
@@ -62,7 +61,7 @@ function referenceIssues (doc) {
     if (byId.has(obj.id)) add('duplicate-id', `id "${obj.id}" used more than once`)
     else byId.set(obj.id, list)
   }
-  for (const l of doc.layers ?? []) record(l, 'layers')
+  for (const v of doc.views ?? []) record(v, 'views')
   for (const l of doc.levels ?? []) record(l, 'levels')
   for (const list of ELEMENT_LISTS) for (const el of doc[list] ?? []) record(el, list)
 
@@ -73,14 +72,16 @@ function referenceIssues (doc) {
     else if (allowed && !allowed.includes(list)) add('wrong-reference', `${from} refers to "${id}", a member of ${list}, not ${allowed.join(' or ')}`)
   }
 
+  ref('defaultView', doc.defaultView, ['views'])
+
   const hasLevels = (doc.levels ?? []).length > 0
   for (const list of ELEMENT_LISTS) {
     for (const el of doc[list] ?? []) {
       const at = `${list}/${el.id}`
-      ref(`${at}.layer`, el.layer, ['layers'])
       ref(`${at}.level`, el.level, ['levels'])
       if (!hasLevels && el.level !== undefined) add('level-without-levels', `${at} names a level but the file has none`)
-      if (hasLevels && LEVELLED.includes(list) && el.level === undefined) add('missing-level', `${at} must name a level`)
+      const derivedLevels = el.derived?.levels
+      if (Array.isArray(derivedLevels)) derivedLevels.forEach((id, i) => ref(`${at}.derived.levels[${i}]`, id, ['levels']))
     }
   }
   for (const w of [...(doc.walls ?? []), ...(doc.separators ?? [])]) {
@@ -88,11 +89,40 @@ function referenceIssues (doc) {
   }
   for (const o of doc.openings ?? []) ref(`openings/${o.id}.wall`, o.wall, ['walls'])
   for (const i of doc.items ?? []) if (i.host) ref(`items/${i.id}.host.wall`, i.host.wall, ['walls'])
+
+  // Staircases: `from` is a level id, or a landing of another staircase.
+  const stairById = new Map()
+  for (const s of doc.stairs ?? []) if (typeof s.id === 'string' && !stairById.has(s.id)) stairById.set(s.id, s)
   for (const s of doc.stairs ?? []) {
-    ref(`stairs/${s.id}.from`, s.from, ['levels'])
-    ref(`stairs/${s.id}.to`, s.to, ['levels'])
-    if (hasLevels && s.from === undefined) add('missing-level', `stairs/${s.id} must name a "from" level`)
+    const at = `stairs/${s.id}`
+    if (s.from !== null && typeof s.from === 'object') {
+      const { stair, segment } = s.from
+      const host = stairById.get(stair)
+      if (!host) {
+        ref(`${at}.from.stair`, stair, ['stairs'])
+      } else if (!Number.isInteger(segment) || !Array.isArray(host.segments) || segment < 0 || segment >= host.segments.length) {
+        add('bad-landing-reference', `${at}.from names segment ${segment} of "${stair}", which does not exist`)
+      } else if (host.segments[segment]?.type !== 'landing') {
+        add('bad-landing-reference', `${at}.from names segment ${segment} of "${stair}", which is a ${host.segments[segment]?.type}, not a landing`)
+      }
+    } else {
+      ref(`${at}.from`, s.from, ['levels'])
+    }
+    ref(`${at}.to`, s.to, ['levels'])
   }
+  // Loops of staircases starting on each other's landings.
+  for (const s of doc.stairs ?? []) {
+    const seen = new Set([s.id])
+    let cur = s
+    while (cur?.from !== null && typeof cur?.from === 'object') {
+      const next = stairById.get(cur.from.stair)
+      if (!next) break
+      if (seen.has(next.id)) { add('stair-loop', `stairs/${s.id} starts on a loop of landings`); break }
+      seen.add(next.id)
+      cur = next
+    }
+  }
+
   for (const f of doc.floorOpenings ?? []) ref(`floorOpenings/${f.id}.stair`, f.stair, ['stairs'])
   for (const l of doc.labels ?? []) {
     if (l.attachment) ref(`labels/${l.id}.attachment.element`, l.attachment.element)

@@ -1,0 +1,7 @@
+{
+  "openfloorplan": "0.0.1",
+  "walls": [
+    { "id": "w1", "start": [0, 0], "end": [4, 0], "leftWidth": 0, "rightWidth": 0.3,
+      "tags": ["status:existing", "status:demolish"] }
+  ]
+}

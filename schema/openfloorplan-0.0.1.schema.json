@@ -8,14 +8,16 @@
   "properties": {
     "openfloorplan": { "const": "0.0.1" },
     "metadata": { "$ref": "#/$defs/metadata" },
-    "displayUnits": { "enum": ["metric", "imperial"] },
-    "northAngle": { "type": "number" },
-    "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" } },
+    "displayUnits": { "enum": ["m", "cm", "mm", "ft", "in", "ftIn"] },
+    "views": { "type": "array", "items": { "$ref": "#/$defs/view" } },
+    "defaultView": { "$ref": "#/$defs/id" },
     "levels": { "type": "array", "items": { "$ref": "#/$defs/level" } },
     "shapes": { "type": "array", "items": { "$ref": "#/$defs/shape" } },
     "labels": { "type": "array", "items": { "$ref": "#/$defs/label" } },
     "dimensions": { "type": "array", "items": { "$ref": "#/$defs/dimension" } },
     "images": { "type": "array", "items": { "$ref": "#/$defs/image" } },
+    "compasses": { "type": "array", "items": { "$ref": "#/$defs/compass" } },
+    "scaleBars": { "type": "array", "items": { "$ref": "#/$defs/scaleBar" } },
     "walls": { "type": "array", "items": { "$ref": "#/$defs/wall" } },
     "separators": { "type": "array", "items": { "$ref": "#/$defs/separator" } },
     "openings": { "type": "array", "items": { "$ref": "#/$defs/opening" } },
@@ -30,7 +32,10 @@
     "id": { "type": "string", "minLength": 1 },
     "length": { "type": "number", "minimum": 0 },
     "positiveLength": { "type": "number", "exclusiveMinimum": 0 },
-    "angle": { "type": "number", "description": "Degrees clockwise from 12 o'clock (the drawing's +y axis)." },
+    "angle": {
+      "type": "number",
+      "description": "Degrees clockwise from 12 o'clock (the drawing's +y axis)."
+    },
     "point": {
       "type": "array",
       "prefixItems": [{ "type": "number" }, { "type": "number" }],
@@ -55,13 +60,20 @@
       "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
       "additionalProperties": { "type": "object" }
     },
-    "derived": { "type": "object" },
+    "derived": {
+      "type": "object",
+      "properties": { "levels": { "type": "array", "items": { "$ref": "#/$defs/id" } } }
+    },
     "style": {
       "type": "object",
       "properties": {
         "stroke": { "$ref": "#/$defs/color" },
         "fill": { "$ref": "#/$defs/color" },
-        "dash": { "enum": ["solid", "dashed", "dotted", "dashDot"] }
+        "width": { "$ref": "#/$defs/positiveLength" },
+        "dash": {
+          "enum": ["solid", "dotted", "dashed", "longDash", "dashDot", "dashDotDot",
+                   "sparseDotted", "longDashShortDash"]
+        }
       }
     },
     "finish": {
@@ -69,9 +81,8 @@
       "anyOf": [{ "required": ["material"] }, { "required": ["color"] }],
       "properties": {
         "material": {
-          "enum": ["brick", "block", "concrete", "stone", "render", "plaster", "paint",
-                   "wallpaper", "tile", "wood", "laminate", "vinyl", "carpet", "metal",
-                   "glass", "other"]
+          "enum": ["brick", "stone", "concrete", "plaster", "wood", "tile", "carpet", "glass",
+                   "metal", "other"]
         },
         "color": { "$ref": "#/$defs/color" }
       }
@@ -81,6 +92,10 @@
       "properties": {
         "name": { "type": "string" },
         "description": { "type": "string" },
+        "author": { "type": "string" },
+        "client": { "type": "string" },
+        "project": { "type": "string" },
+        "revision": { "type": "string" },
         "created": { "type": "string", "format": "date-time" },
         "modified": { "type": "string", "format": "date-time" },
         "generator": {
@@ -98,7 +113,8 @@
             "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
             "longitude": { "type": "number", "minimum": -180, "maximum": 180 }
           }
-        }
+        },
+        "northAngle": { "$ref": "#/$defs/angle" }
       }
     },
     "element": {
@@ -109,24 +125,11 @@
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string" },
         "level": { "$ref": "#/$defs/id" },
-        "layer": { "$ref": "#/$defs/id" },
-        "tags": { "type": "array", "items": { "type": "string" } },
+        "tags": { "$ref": "#/$defs/tags" },
         "order": { "type": "number" },
         "style": { "$ref": "#/$defs/style" },
         "confidence": { "$ref": "#/$defs/length" },
-        "status": { "enum": ["existing", "new", "demolish"] },
         "derived": { "$ref": "#/$defs/derived" },
-        "extensions": { "$ref": "#/$defs/extensions" }
-      }
-    },
-    "layer": {
-      "type": "object",
-      "required": ["id"],
-      "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "name": { "type": "string" },
-        "visible": { "type": "boolean", "default": true },
-        "locked": { "type": "boolean", "default": false },
         "extensions": { "$ref": "#/$defs/extensions" }
       }
     },
@@ -137,8 +140,14 @@
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string" },
         "elevation": { "type": "number", "default": 0 },
-        "height": { "$ref": "#/$defs/positiveLength", "default": 2.4 },
+        "height": {
+          "$ref": "#/$defs/positiveLength",
+          "default": 2.4,
+          "description": "Default floor-to-ceiling height of walls on this level."
+        },
+        "cutHeight": { "$ref": "#/$defs/length", "default": 1.2 },
         "offset": { "$ref": "#/$defs/point" },
+        "footprint": { "$ref": "#/$defs/polygon" },
         "extensions": { "$ref": "#/$defs/extensions" }
       }
     },
@@ -156,15 +165,15 @@
         { "$ref": "#/$defs/element" },
         {
           "required": ["kind"],
-          "properties": {
-            "kind": { "enum": ["polyline", "polygon", "ellipse", "arc", "curve"] }
-          }
+          "properties": { "kind": { "enum": ["polyline", "polygon", "ellipse", "curve"] } }
         },
         {
           "if": { "properties": { "kind": { "const": "polyline" } } },
           "then": {
             "required": ["points"],
-            "properties": { "points": { "type": "array", "items": { "$ref": "#/$defs/point" }, "minItems": 2 } }
+            "properties": {
+              "points": { "type": "array", "items": { "$ref": "#/$defs/point" }, "minItems": 2 }
+            }
           }
         },
         {
@@ -179,20 +188,11 @@
               "center": { "$ref": "#/$defs/point" },
               "radiusX": { "$ref": "#/$defs/positiveLength" },
               "radiusY": { "$ref": "#/$defs/positiveLength" },
-              "rotation": { "$ref": "#/$defs/angle" }
-            }
-          }
-        },
-        {
-          "if": { "properties": { "kind": { "const": "arc" } } },
-          "then": {
-            "required": ["center", "radius", "startAngle", "sweep"],
-            "properties": {
-              "center": { "$ref": "#/$defs/point" },
-              "radius": { "$ref": "#/$defs/positiveLength" },
+              "rotation": { "$ref": "#/$defs/angle" },
               "startAngle": { "$ref": "#/$defs/angle" },
-              "sweep": { "type": "number" }
-            }
+              "sweep": { "type": "number", "minimum": -360, "maximum": 360 }
+            },
+            "dependentRequired": { "startAngle": ["sweep"], "sweep": ["startAngle"] }
           }
         },
         {
@@ -200,7 +200,11 @@
           "then": {
             "required": ["points"],
             "properties": {
-              "points": { "type": "array", "items": { "$ref": "#/$defs/curvePoint" }, "minItems": 2 },
+              "points": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/curvePoint" },
+                "minItems": 2
+              },
               "closed": { "type": "boolean", "default": false }
             }
           }
@@ -222,7 +226,8 @@
               "required": ["element"],
               "properties": {
                 "element": { "$ref": "#/$defs/id" },
-                "offset": { "$ref": "#/$defs/vector" }
+                "offset": { "$ref": "#/$defs/vector" },
+                "follows": { "enum": ["position", "positionAndRotation"], "default": "position" }
               }
             }
           },
@@ -252,7 +257,10 @@
           },
           "oneOf": [
             { "required": ["from", "to"], "not": { "required": ["of"] } },
-            { "required": ["of"], "not": { "anyOf": [{ "required": ["from"] }, { "required": ["to"] }] } }
+            {
+              "required": ["of"],
+              "not": { "anyOf": [{ "required": ["from"] }, { "required": ["to"] }] }
+            }
           ]
         }
       ]
@@ -332,7 +340,12 @@
             "insetFace": { "$ref": "#/$defs/side" },
             "shape": { "enum": ["rectangle", "arched"], "default": "rectangle" },
             "archRise": { "$ref": "#/$defs/positiveLength" },
-            "leaves": { "type": "integer", "minimum": 1, "default": 1 },
+            "leaves": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "description": "Doors and gates: number of leaves. Windows: number of equal-width panes, all with the same operation."
+            },
             "glazed": { "type": "boolean", "default": false },
             "leafConstruction": { "enum": ["solid", "open"] },
             "hingeEnd": { "$ref": "#/$defs/wallEnd" },
@@ -340,14 +353,18 @@
             "openAngle": { "type": "number", "minimum": 0, "maximum": 360 },
             "openFraction": { "type": "number", "minimum": 0, "maximum": 1 },
             "finish": { "$ref": "#/$defs/finish" },
-            "revealFinish": { "$ref": "#/$defs/finish" }
+            "revealFinish": { "$ref": "#/$defs/finish" },
+            "inheritTags": { "type": "boolean", "default": true }
           }
         },
         {
           "if": { "properties": { "kind": { "enum": ["door", "gate"] } } },
           "then": {
             "properties": {
-              "operation": { "enum": ["swing", "doubleActing", "pocket", "sliding", "slidingFace", "folding", "verticalSliding", "rollUp", "revolving"] }
+              "operation": {
+                "enum": ["swing", "doubleActing", "pocket", "sliding", "slidingFace", "folding",
+                         "verticalSliding", "rollUp", "revolving"]
+              }
             }
           }
         },
@@ -355,13 +372,20 @@
           "if": { "properties": { "kind": { "const": "window" } } },
           "then": {
             "properties": {
-              "operation": { "enum": ["fixed", "sideHung", "topHung", "bottomHung", "tiltAndTurn", "pivot", "sliding", "verticalSliding"] }
+              "operation": {
+                "enum": ["fixed", "sideHung", "topHung", "bottomHung", "tiltAndTurn", "pivot",
+                         "sliding", "verticalSliding"]
+              }
             }
           }
         },
         {
           "if": { "properties": { "kind": { "const": "doorway" } } },
-          "then": { "not": { "anyOf": [ { "required": ["operation"] }, { "required": ["leafConstruction"] } ] } }
+          "then": {
+            "not": {
+              "anyOf": [{ "required": ["operation"] }, { "required": ["leafConstruction"] }]
+            }
+          }
         }
       ]
     },
@@ -397,7 +421,8 @@
       "type": "object",
       "required": ["type"],
       "properties": {
-        "type": { "enum": ["flight", "landing", "winder"] }
+        "type": { "enum": ["flight", "landing", "winder"] },
+        "width": { "$ref": "#/$defs/positiveLength" }
       },
       "allOf": [
         {
@@ -438,12 +463,30 @@
           "required": ["start", "direction", "width", "segments"],
           "not": { "required": ["level"] },
           "properties": {
-            "from": { "$ref": "#/$defs/id" },
+            "from": {
+              "oneOf": [
+                { "$ref": "#/$defs/id" },
+                {
+                  "type": "object",
+                  "required": ["stair", "segment"],
+                  "properties": {
+                    "stair": { "$ref": "#/$defs/id" },
+                    "segment": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              ]
+            },
             "to": { "$ref": "#/$defs/id" },
+            "rise": { "$ref": "#/$defs/positiveLength" },
+            "baseHeight": { "type": "number" },
             "start": { "$ref": "#/$defs/point" },
             "direction": { "$ref": "#/$defs/angle" },
             "width": { "$ref": "#/$defs/positiveLength" },
-            "segments": { "type": "array", "items": { "$ref": "#/$defs/stairSegment" }, "minItems": 1 }
+            "segments": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/stairSegment" },
+              "minItems": 1
+            }
           }
         }
       ]
@@ -482,12 +525,12 @@
                        "chestOfDrawers", "coffeeTable", "cotBed", "cupboard", "desk", "deskChair",
                        "diningChair", "diningTable", "dishwasher", "doubleBed", "extractorHood",
                        "filingCabinet", "floorLamp", "fridge", "fridgeFreezer", "gardenTable",
-                       "kingBed", "kitchenCabinet", "kitchenIsland", "kitchenSink", "mirror", "oven",
-                       "ottoman", "picture", "plant", "radiator", "rangeCooker", "rug", "shelves",
-                       "shower", "showerTray", "sideTable", "sideboard", "singleBed", "sofa",
-                       "stovetop", "toilet", "tumbleDryer", "tv", "tvStand", "tvUnit", "twoSeatSofa",
-                       "uprightPiano", "wallCabinet", "wallShelf", "wardrobe", "washingMachine",
-                       "other"]
+                       "kingBed", "kitchenCabinet", "kitchenIsland", "kitchenSink", "mirror",
+                       "oven", "ottoman", "picture", "plant", "radiator", "rangeCooker", "rug",
+                       "shelves", "shower", "showerTray", "sideTable", "sideboard", "singleBed",
+                       "sofa", "stovetop", "toilet", "tumbleDryer", "tv", "tvStand", "tvUnit",
+                       "twoSeatSofa", "uprightPiano", "wallCabinet", "wallShelf", "wardrobe",
+                       "washingMachine", "other"]
             },
             "vendor": { "type": "string" },
             "catalogId": { "type": "string" },
@@ -499,12 +542,80 @@
             "elevation": { "type": "number" },
             "rotation": { "$ref": "#/$defs/angle" },
             "mirror": { "type": "boolean", "default": false },
-            "finish": { "$ref": "#/$defs/finish" }
+            "finish": { "$ref": "#/$defs/finish" },
+            "inheritTags": { "type": "boolean", "default": true }
           },
           "oneOf": [
             { "required": ["position"], "not": { "required": ["host"] } },
-            { "required": ["host"], "not": { "required": ["position"] } }
+            {
+              "required": ["host"],
+              "not": { "anyOf": [{ "required": ["position"] }, { "required": ["level"] }] }
+            }
           ]
+        }
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "if": { "pattern": "^status:" },
+        "then": { "enum": ["status:existing", "status:new", "status:demolish"] }
+      },
+      "contains": { "type": "string", "pattern": "^status:" },
+      "minContains": 0,
+      "maxContains": 1,
+      "description": "Free tag names, plus reserved namespace:value tags (spec section 6.1). At most one value per reserved namespace."
+    },
+    "viewRule": {
+      "type": "object",
+      "properties": {
+        "tag": { "type": "string" },
+        "elementType": {
+          "enum": ["walls", "separators", "openings", "rooms", "areas", "stairs", "floorOpenings",
+                   "items", "shapes", "labels", "dimensions", "images", "compasses", "scaleBars"]
+        },
+        "itemCategory": { "enum": ["furniture", "fixture", "appliance", "decor", "other"] },
+        "visible": { "type": "boolean" },
+        "lock": { "enum": ["none", "viewer", "all"] }
+      },
+      "anyOf": [{ "required": ["visible"] }, { "required": ["lock"] }]
+    },
+    "view": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "rules": { "type": "array", "items": { "$ref": "#/$defs/viewRule" } },
+        "bounds": { "$ref": "#/$defs/polygon" },
+        "origin": { "$ref": "#/$defs/point" },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+    "compass": {
+      "allOf": [
+        { "$ref": "#/$defs/element" },
+        {
+          "required": ["position", "size"],
+          "properties": {
+            "position": { "$ref": "#/$defs/point" },
+            "size": { "$ref": "#/$defs/positiveLength" }
+          }
+        }
+      ]
+    },
+    "scaleBar": {
+      "allOf": [
+        { "$ref": "#/$defs/element" },
+        {
+          "required": ["position", "length"],
+          "properties": {
+            "position": { "$ref": "#/$defs/point" },
+            "length": { "$ref": "#/$defs/positiveLength" },
+            "divisions": { "type": "integer", "minimum": 1, "default": 4 },
+            "units": { "enum": ["m", "cm", "mm", "ft", "in", "ftIn"] }
+          }
         }
       ]
     }

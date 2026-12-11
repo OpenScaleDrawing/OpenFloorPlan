@@ -20,9 +20,9 @@ It is for:
   then check, correct and edit the result.
 
 OFP has two layers. A general **drawing layer** covers units, coordinates,
-shapes, labels, dimensions, styling and layers, and is enough on its own for
-any scale drawing. A **floor plan layer** adds levels, walls, openings, rooms,
-stairs, items and materials.
+shapes, labels, dimensions, compasses, scale bars, styling, tags and views,
+and is enough on its own for any scale drawing. A **floor plan layer** adds
+levels, walls, openings, rooms, stairs, items and materials.
 
 ## Start here
 
