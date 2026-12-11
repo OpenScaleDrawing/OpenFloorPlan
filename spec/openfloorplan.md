@@ -114,6 +114,9 @@ means a JSON number. "Integer" means a JSON number with no fractional part.
   6.1).
 - **View**: a named set of rules saying which elements are shown and which are
   locked, with an optional area and origin (section 6.2).
+- **Sheet**: the drawing itself, independent of levels. A drawing-layer
+  element with no level, such as a title or a scale bar, is on the sheet and
+  appears on every plan (section 13.3).
 
 ## 3. The file
 
@@ -500,9 +503,10 @@ states `visible`, and its lock by the last rule that selects it and states
 `lock`. The two effects are independent, so a rule that states only `lock`
 does not change visibility.
 
-Rules apply to each element on its own: hiding walls by `elementType` does not
-hide the openings in them. Hiding by tag reaches openings and hosted items
-through tag inheritance (section 6.1).
+A rule that selects a wall also applies to the openings and items hosted on
+it, so hiding walls hides what is in them, however the rule selects. A later
+rule may still select a hosted element directly and change it. Selecting by
+tag reaches hosted elements through tag inheritance as well (section 6.1).
 
 ```json
 "views": [
@@ -832,8 +836,14 @@ level's position in **drawing coordinates**.
 
 - If the file has no levels, no element has a `level`. Everything is on one
   implied level with elevation 0, height 2.4 and cut height 1.2.
-- If the file has levels, an element MAY name its level. An element that
-  omits `level` is on the file's first level, the first in the `levels` list.
+- If the file has levels, a **floor plan element** (wall, separator, room,
+  area, floor opening, item) MAY name its level. One that omits `level` is on
+  the file's first level, the first in the `levels` list.
+- A **drawing-layer element** (shape, label, dimension, image, compass, scale
+  bar) MAY name a level, and is then drawn on that level's plan, in that
+  level's coordinates. One that omits `level` is on the **sheet**: it is drawn
+  on every plan, in drawing coordinates, with no level offset. Titles, north
+  arrows, scale bars and notes usually sit on the sheet.
 - An opening, and an item hosted on a wall, take their level from their wall
   and MUST NOT carry `level`: a second value could contradict the wall's.
 - A staircase names its levels with `from` and `to` instead (section 17.1),
@@ -852,9 +862,10 @@ level's floor, at which its plan is drawn as if sliced through.
   on the plans of several levels. A separator has no height of its own, so its
   extent is that of a wall of its level's `height`. An opening appears on
   every plan its wall appears on.
-- **Every other element** (items, rooms, areas, stairs, floor openings,
-  shapes, labels, dimensions, images, compasses and scale bars) appears only on
-  the plan of the level it is on, whatever its height.
+- **Every other floor plan element** (items, rooms, areas, stairs, floor
+  openings) appears only on the plan of the level it is on, whatever its
+  height. Drawing-layer elements appear on their level's plan, or on every
+  plan if they are on the sheet (section 13.3).
 - If a level has a `footprint`, its plan shows only what lies within the
   footprint. This applies to the cut-plane rule too: a wall that crosses the
   cut plane but lies outside the footprint is not shown.
