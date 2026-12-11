@@ -438,12 +438,11 @@ A label is text placed on the drawing.
 
 | Property | Type | Required | Meaning |
 |---|---|---|---|
-| `text` | string | yes | The text. May contain placeholders (section 8.2). |
+| `text` | string | yes | The text, shown exactly as written (section 8.2). |
 | `size` | number | yes | The text height, in metres on the drawing. |
 | `position` | point | see below | The centre of the text. |
 | `rotation` | number | no | Angle (section 4.3). Default 0, reading left to right. |
 | `attachment` | object | see below | What the label moves with (section 8.1). |
-| `reference` | string | no | The `id` of the element whose values fill placeholders (section 8.2). |
 
 A label MUST have exactly one of `position` and `attachment`. Its colour is
 `style.fill`.
@@ -467,47 +466,21 @@ image or floor opening, the centre of its bounding box.
 A writer SHOULD store the label's resolved position as `derived.position`, so
 a reader that does not support attachment can still place it.
 
-### 8.2 Placeholders
+### 8.2 Text is literal
 
-When a label has a `reference`, placeholders in its `text` are replaced by
-values from the referenced element. A placeholder is a token in braces:
-
-| Token | Item | Opening | Shape |
-|---|---|---|---|
-| `{w}` | width | width | bounding-box width |
-| `{l}` | depth | | bounding-box height |
-| `{h}` | depth | height | bounding-box height |
-| `{a}` | footprint area | | area |
-| `{p}` | footprint perimeter | | perimeter |
-| `{b}`, `{t}`, `{s}`, `{sl}`, `{sr}` | reserved | | reserved |
-
-Rules:
-
-- Tokens are case-sensitive.
-- A token with no value for the referenced element, a token not in this
-  table, an unclosed `{`, and every token when `reference` is absent or
-  dangling, are shown exactly as written.
-- When `reference` is present, `\{` shows a literal `{` and `\\` a literal `\`.
-  When it is absent, the text is shown exactly as written.
-- The reader formats values in the units it is showing.
-- The tokens marked reserved are trapezoid measurements (base, top, side, left
-  side, right side) in one existing tool. This version has no trapezoid shape,
-  so a core reader shows them as written.
-
-A writer SHOULD store the text as it resolved it in `derived.text`, so a
-reader that does not resolve placeholders shows the intended text.
+A label's `text` is shown exactly as written. This version has no
+placeholders that fill text from an element's values. A tool that has them
+writes the text as it currently resolves, and MAY keep its template in its
+own extension, so it can restore the live label when it reads the file back:
 
 ```json
-{ "id": "label-1", "text": "Base {w} × {l}", "size": 0.15,
-  "position": [1.5, -0.4], "reference": "base",
-  "derived": { "text": "Base 3.00 m × 2.40 m" } }
+{ "id": "label-1", "text": "Base 3.00 m × 2.40 m", "size": 0.15,
+  "position": [1.5, -0.4],
+  "extensions": { "exampletool": { "template": "Base {w} × {l}", "source": "base" } } }
 ```
 
-> **Open (D43):** placeholders were proposed for 0.0.1 so that drawings from
-> a tool that has them today round-trip without loss. The token set follows
-> that tool: in particular, `{h}` on an item means its plan depth, the same as
-> `{l}`, not its 3D height. Both the inclusion and the token meanings need
-> confirmation.
+If another tool changes the element, the text does not update until a tool
+that understands the template rewrites it.
 
 ## 9. Dimensions
 

@@ -224,8 +224,7 @@
                 "element": { "$ref": "#/$defs/id" },
                 "offset": { "$ref": "#/$defs/vector" }
               }
-            },
-            "reference": { "$ref": "#/$defs/id" }
+            }
           },
           "oneOf": [
             { "required": ["position"], "not": { "required": ["attachment"] } },

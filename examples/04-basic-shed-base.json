@@ -2,7 +2,7 @@
   "openfloorplan": "0.0.1",
   "metadata": {
     "name": "Garden shed base",
-    "description": "A scale drawing that uses only the drawing layer: a concrete base, a path, a tree, dimensions and labels. The first label takes its size from the base through placeholders.",
+    "description": "A scale drawing that uses only the drawing layer: a concrete base, a path, a tree, dimensions and labels. The first label shows how a tool keeps a live-text template in its own extension.",
     "generator": { "tool": "hand-written example" }
   },
   "displayUnits": "metric",
@@ -33,9 +33,9 @@
     { "id": "dim-to-tree", "from": [3, 1.6], "to": [4.1, 1.6], "offset": 0, "confidence": 0.2 }
   ],
   "labels": [
-    { "id": "label-base", "text": "Concrete base {w} × {l}, 100 mm deep", "size": 0.15,
-      "position": [1.5, 1.2], "reference": "base",
-      "derived": { "text": "Concrete base 3.00 m × 2.40 m, 100 mm deep" } },
+    { "id": "label-base", "text": "Concrete base 3.00 m × 2.40 m, 100 mm deep", "size": 0.15,
+      "position": [1.5, 1.2],
+      "extensions": { "simpledraw": { "template": "Concrete base {w} × {l}, 100 mm deep", "reference": "base" } } },
     { "id": "label-tree", "text": "Apple tree (approx.)", "size": 0.12,
       "attachment": { "element": "tree", "offset": [0, -1.4] },
       "derived": { "position": [5.2, 0.2] },

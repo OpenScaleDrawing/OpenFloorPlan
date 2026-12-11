@@ -96,7 +96,6 @@ function referenceIssues (doc) {
   for (const f of doc.floorOpenings ?? []) ref(`floorOpenings/${f.id}.stair`, f.stair, ['stairs'])
   for (const l of doc.labels ?? []) {
     if (l.attachment) ref(`labels/${l.id}.attachment.element`, l.attachment.element)
-    ref(`labels/${l.id}.reference`, l.reference)
   }
   for (const d of doc.dimensions ?? []) if (d.of) ref(`dimensions/${d.id}.of.element`, d.of.element, ['walls', 'separators'])
   return issues
