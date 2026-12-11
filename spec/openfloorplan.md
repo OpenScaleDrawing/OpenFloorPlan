@@ -135,6 +135,10 @@ referenced by URL, or carried in a package (section 3.5).
 | `items` | array | no | Furniture, fittings and fixtures (section 17). |
 | `extensions` | object | no | File-level extension data (section 11). |
 
+//** (northAngle) Agreed it sits better with location: proposed `metadata.northAngle`, beside `metadata.location`, since both describe how the drawing sits in the real world. A drawn compass rose is a separate thing: a symbol placed on the drawing with a position and size, which reads `northAngle` for its direction. Proposed: defer a core compass element to 0.2 and keep SimpleDraw's in its extension for now. Not applied yet.
+
+//** (displayUnits) Proposed: widen it to the unit actually shown: `"m"`, `"cm"`, `"mm"`, `"ft"`, `"in"` and `"ftIn"` (feet and inches). Still display-only; storage stays metres. SimpleDraw offers m, cm, mm, ft and in today. Not applied yet.
+
 The smallest valid file is:
 
 ```json
@@ -197,18 +201,22 @@ exactly 0.0254 m. `displayUnits` records whether the author works in metric or
 imperial, so that a reader can show the plan the same way.
 
 //!! Something about precision needed.  JS is prone to FP errors and numbers ending 99999 or 0000001.  Should such numbers be permitted in the file, or should everything be rounded to some specific level of precision - e.g. 0.1mm?
+//** Proposed for §4.1: readers MUST accept any JSON number; writers SHOULD round lengths to 0.0001 m (0.1 mm) and angles to 0.001°. That removes 2.9999999 / 3.0000001 noise without losing anything a plan is drawn to. It can't be enforced in the schema (`multipleOf` with decimals suffers the same floating-point problem), so it is writer guidance, and the validator can warn. This is the D12 rounding proposal, which was never written into the draft. Not applied yet.
 
 ### 4.2 Coordinates
 
 The drawing is a flat plane with x increasing to the right and **y increasing
 up** the page. The origin may be anywhere.  //!! what does that mean?  Does the drawing have any bounds?  Defined print/export area?
+//** It means the format fixes no origin and no bounds: coordinates may be any value, positive or negative, and (0, 0) has no special meaning. Sheet size, print and export area are presentation, so they belong in the shared `render` extension (deferred to 0.2); SimpleDraw keeps its export settings in its own extension meanwhile. Proposed: say exactly that in §4.2. Not applied yet.
 
 //!! For tools that allow user to configure y up vs y down conventions, does this get encoded into an OFP file?
+//** No. The file is always y up. A tool that shows y down converts on reading and writing, and may keep its display preference in its own extension. Encoding the convention in the file would make every reader handle both. Proposed: one sentence saying so in §4.2. Not applied yet.
 
 A **point** is an array of two numbers, `[x, y]`.
 
 A **ring** is an array of at least three points forming a closed outline. The
 last point joins the first; the first point MUST NOT be repeated at the end. //!! odd to define ring/polygon here - not really co-ordinates?
+//** Agreed. Proposed: move point, ring and polygon into their own subsection, "4.4 Geometry", after coordinates. Editorial only. Not applied yet.
 
 A **polygon** is an object with an `outer` ring and an optional `holes` array
 of rings. Holes MUST lie inside the outer ring and MUST NOT overlap each other.
@@ -260,6 +268,7 @@ is required.
 An `id` is a non-empty string. It MUST be unique among all elements, levels
 and layers in the file. It is otherwise unconstrained. Readable identifiers
 such as `"wall-north"` are encouraged.  //!! Example suggests use of space is discouraged.  Is that true?  Why not "North wall" which reads more naturally than wall-north?
+//** Spaces are allowed: an id is any non-empty string. The example used `wall-north` only because ids are machine keys (used in references, and often in URLs or selectors by tools). Text for people goes in `name`, which every element has, so `"name": "North wall"`. Proposed: say spaces are allowed, and point to `name` for display text. Not applied yet.
 
 Elements refer to each other by `id`. A reference to an `id` that does not
 exist is a **dangling reference** (section 20.2).
@@ -280,6 +289,7 @@ example `"#8a6d4b"`.
 
 Richer styling (line weights, hatching, fonts, opacity) belongs in a tool's
 own extension.  //!! How long is a dash or a dot?  Why only 4 patterns when SD has 8?
+//** The draft left dash lengths to the renderer, which is a gap. Proposed: adopt SimpleDraw's eight patterns, defined the way SimpleDraw defines them, as multiples of the line's drawn width: solid; dotted [1, 2]; dashed [4, 3]; longDash [8, 4]; dashDot [6, 3, 1, 3]; dashDotDot [6, 3, 1, 3, 1, 3]; sparseDotted [1, 5]; longDashShortDash [8, 3, 2, 3]. That needs a line width in core style (currently missing), so this proposal adds `style.width` too. Not applied yet.
 
 ### 5.3 Confidence
 
@@ -346,6 +356,7 @@ An element belongs to at most one layer, named by its `layer` property. An
 element with no `layer` is always visible and never locked.
 
 //!! On locking, I have been thinking about a locking model where elements can be (a) locked in the editor (b) locked in the viewer but not the editor or (c) unlocked in both the viewer and the editor.
+//** Proposed: replace the boolean `locked` with `lock`: `"none"` (default), `"viewer"` (fixed in viewing tools, editable in editors) or `"all"` (fixed everywhere until unlocked). Where it lives depends on the layers/tags/views question below. Not applied yet.
 
 **Layers do not stack.** Unlike layers in image editors, the order of the
 `layers` list has no effect on which elements are drawn on top. Drawing order
@@ -360,14 +371,22 @@ those on hidden layers.
 > Diarmid has noted that some tools allow several tags per element.
 > //!! If layers are the only control for visibility, I can see a potential need for multiple layers: e.g. current vs proposed and walls vs furniture vs. electrics.  We also have the "status" field - again not clear to me why this couldn't be a layer or a tag.  Does it need to be a 1st class concept in the data model?
 >
+> //** See the combined answer after the next two comments.
+>
 > //!! flexible naming for layers invites all sorts of use cases like construction stage etc.  Same is true for tags...  But if we allow multiple layers not even clear we need tags as well.  And if we allow multiple tags, not clear we need layers?
 >
+> //** See the combined answer after the next comment.
+>
 > //!! Can we hide/show based on status?  Or is that a property of a view of the drawing, rather than the drawing?  Where are these "views" stored?
+>
+> //** Combined answer (layers, tags, status, views). Your comments point to one simpler model, proposed: (1) **Tags only, no layers.** An element has any number of tags. Free names, plus reserved namespaced ones, e.g. `status:existing`, `status:new`, `status:demolish`. (2) **Status becomes a reserved tag vocabulary**, not its own property: the fixed values are what DXF/IFC converters and renderer conventions need, and a reserved namespace gives that without a separate concept. (3) **Visibility and locking belong to views, not elements.** A file holds a `views` list; each view is a named set of rules over tags (hide, show, lock), e.g. "Existing" hides `status:new`, "Proposed" hides `status:demolish`, "No furniture" hides `furniture`. One view is the default. Rule order resolves conflicts (later rules win), so "both hidden and shown" stops being a contradiction. (4) DXF layers import as tags; on export a tool picks one tag per element as its DXF layer. This replaces §6.1, §6.2 and §19. Not applied: it is the biggest change in this review and needs your call.
 
 > **Open (D47, hosting):** whether hiding a wall's layer also hides the
 > openings and items it hosts, when those are on a different layer. This draft
 > does not say.
 > //!! 2 separate questions perhaps (a) are they (implicitly) part of the same layer (b) does the visibility setting cascade to children?  Could be (a) by default, but then you have the option to explicitly set an override.  Can you explicitly override with ""?  Then (b) could apply directly to all children (like the Object3D model in THREE.js, or solely by virtue of the cascading layer property.  Not sure. )
+>
+> //** Under the tags-and-views model above: (a) a hosted element (opening, hosted item) inherits its host wall's tags by default, and adds its own; an explicit `inheritTags: false` turns inheritance off for that element. (b) Visibility then needs no separate cascade: a view rule hiding a tag hides every element carrying it, inherited or not. That is the THREE.js parent/child behaviour you describe, achieved through the tags rather than through a second mechanism. Not applied yet.
 
 ### 6.2 Tags
 
@@ -384,6 +403,8 @@ locking or drawing order.
 > will be removed.
 >
 > //!! per above, tags, layers and status are all potentially overlapping in intent.  I expect controlling visiblity by tags could be useful.  I don't know if we have clear enough separation of the different concepts.
+>
+> //** Agreed, and the tags-and-views proposal above is the answer: one grouping mechanism, with visibility controlled per view by tag.
 
 ### 6.3 Drawing order
 
@@ -391,6 +412,7 @@ In 2D, elements are drawn in this order, later elements on top:
 
 1. Each element's `order` number, lowest first. An element without `order`
    counts as 0. //!! are negative numbers permitted?
+//** Yes. Proposed: `order` is any number, negative included, so an element can go below everything without renumbering the rest. Not applied yet.
 2. Where `order` is equal, by category, in this order: images; areas and
    rooms; shapes with a fill; floor openings; stairs; walls, separators and
    openings; items; shapes without a fill; dimensions; labels.
@@ -427,6 +449,7 @@ ellipse, closed curve) is filled with `style.fill` if present.
 ```
 
 //!! why exclude elliptic arcs?  2 different ways to draw a circle (arc or ellipse) and none to draw an elliptic arc?  WHy not just one item elliptic arc that does everything?
+//** Agreed. Proposed: drop the separate `arc` and give `ellipse` an optional `startAngle` and `sweep`. One element then draws a circle, an ellipse, a circular arc or an elliptical arc, and SimpleDraw's ellipse arcs (which the round-trip check found had no home) map directly. Not applied yet.
 
 ### 7.1 Curves
 
@@ -483,6 +506,7 @@ A writer SHOULD store the label's resolved position as `derived.position`, so
 a reader that does not support attachment can still place it.
 
 //!! SD also has controls for whether text rotates with object, or stays at its current rotation?
+//** SimpleDraw's attachment type defines three modes: `movement`, `movementAndSwing` and `everything` (its code notes only `movement` is built so far). Proposed: add `follows` to core attachment, values `"position"` (default; the label moves with the element and keeps its own rotation) and `"positionAndRotation"` (it also turns with the element). SimpleDraw's swing mode stays in its extension until its meaning settles. Not applied yet.
 
 ### 8.2 Text is literal
 
@@ -501,6 +525,7 @@ If another tool changes the element, the text does not update until a tool
 that understands the template rewrites it.
 
 //!! text must support full UTF-8 character set.  Maybe implicit, but worth stating?  I guess some renderers may fail to render some character sets?
+//** Agreed, worth stating. Proposed for §3: an OFP file is UTF-8 JSON (as RFC 8259 requires for interchange), and any text may contain any Unicode character. A renderer lacking a glyph MUST show a fallback character rather than drop the text. Not applied yet.
 
 ## 9. Dimensions
 
@@ -519,6 +544,7 @@ element when it changes.
 A dimension MUST have either both `from` and `to`, or `of`.
 
 `of` measures the length of a wall or separator: //!! what is a separator?
+//** An invisible line that bounds an open-plan room where there is no wall (§13.6). It is used before it is defined. Proposed: a short "Terms" section near the start defining the words used throughout (element, reference line, separator, host, derived), and a forward reference here. Not applied yet.
 
 | Property | Type | Meaning |
 |---|---|---|
@@ -529,6 +555,7 @@ For an attached dimension, `from` and `to` are the start and end of the
 measured edge. A writer SHOULD store them as `derived.from` and `derived.to`.
 
 //!! How do SD interval measurements, gap measurements etc. map to these dimension objects?
+//** In 0.0.1 they go in the `simpledraw` extension: they are display settings on elements, computed from geometry, which is how D44 placed SimpleDraw's per-element measurement settings. Core dimensions are only the explicit ones (two points, or a wall's length). Gap and interval measurements could become a core "dimension chain" later, and that should be designed against `claude/MEASUREMENTS-VISION.md` in the SimpleDraw workspace, not improvised here. Proposed: say this in §9 and list dimension chains as deferred. Not applied yet.
 
 ## 10. Images
 
@@ -591,6 +618,8 @@ level.
 | `offset` | point | `[0, 0]` | Where the level's origin is placed on the 2D drawing. |
 | `extensions` | object | | Extension data. |
 
+//** The former: the default height of walls on the level, floor to ceiling. Floor-to-floor follows from the next level's `elevation`, so it isn't stored. Proposed: say so in the table. Not applied yet.
+
 Levels are a flat list. They do not contain elements; elements name their
 level. Split levels and mezzanines are levels with their own elevations.
 
@@ -601,9 +630,6 @@ origin. To place a level on the 2D drawing, a reader adds the level's
 `offset`. This lets a writer lay out several levels side by side on one sheet
 while keeping each level's walls aligned with the walls above and below.
 
-> **Open (levels):** whether coordinates are local to each level (as above,
-> the recommended option) or global, with `offset` used only for 2D layout. //!! OK, as recommended.
-
 ### 12.3 Which elements carry a level
 
 - If the file has no levels, no element has a `level`. Everything is on one
@@ -612,6 +638,7 @@ while keeping each level's walls aligned with the walls above and below.
   item MUST name one. A staircase names its levels with `from` and `to`
   instead (section 16.1). An opening takes its level from its wall and MUST
   NOT carry `level`.  //!! why should level not be defaultable?  Do doors and windows inherit level from their walls?  How do we handle multi-level windows (e.g. in a double height room, a window could span multiple levels; same is true on a window half way up a staircase)
+//** Openings and hosted items do inherit their wall's level; that is why they must not state one (a second value could contradict it). Proposed on defaulting: an element that omits `level` is on the file's first level, so single-level files and simple writers can leave it out. On multi-level windows: a window's heights are measured from its wall's level, and a wall may be taller than its level's default height. So a window in a double-height room or on a stair landing is a window on a tall ground-floor wall with a high sill. No spanning construct is needed. Proposed: add both to §12.3. Not applied yet.
 - Drawing-layer elements (shapes, labels, dimensions, images) MAY name a
   level. One without a level is drawn on the sheet, in sheet coordinates,
   whatever level is shown.
@@ -755,10 +782,6 @@ An opening SHOULD lie within its wall: `position - width / 2 >= 0` and
 | `shape` | string | `"rectangle"` (default) or `"arched"`. |
 | `archRise` | number | For `"arched"`: the height of the arch above its springing line, in metres. Default `width / 2` (a semicircle). Included in `height`. |
 
-> **Open (D26/D29):** the arched outline was brought into 0.0.1 so that an
-> existing tool's arch round-trips. Circular outlines stay deferred.
-> //!! OK
-
 ### 14.3 Operation and leaves
 
 | Property | Type | Default | Meaning |
@@ -771,6 +794,8 @@ An opening SHOULD lie within its wall: `position - width / 2 >= 0` and
 | `swingSide` | string | `"left"` | Which side of the wall the leaf opens into (swing, folding), or is on (sliding, pocket, vertical sliding). For a window, the side it opens towards. |
 | `openAngle` | number | 0 | For `"swing"`: how far the leaf is open, in degrees from closed. |
 | `openFraction` | number | 0 | For every other operation: how far open, from 0 (closed) to 1 (fully open). |
+
+//** Yes: glazing patterns (half-glazed, glazed panels, sidelights) belong in the opening-detail extension deferred to 0.2. `glazed` is the simple yes/no that any reader can draw.
 
 `hingeEnd` and `swingSide` are relative to the wall's direction, so they have
 one meaning whichever side the reader stands on. For a double swing door,
@@ -790,9 +815,6 @@ Door and gate operations (default `"swing"`):
 | `rollUp` | A leaf that rolls up into a coil above the opening (roller door or shutter). |
 | `revolving` | Leaves that turn about a central axis inside a drum. `leaves` is the number of wings; `hingeEnd` and `swingSide` do not apply. |
 
-> **Open (D22):** `leafConstruction` is an agent addition alongside the gate,
-> following the 2026-10-09 discussion of gates in railings. Confirm before 0.1. //!! OK
-
 Window operations (default `"fixed"`):
 
 | `operation` | Meaning |
@@ -810,7 +832,9 @@ A doorway has no leaf, so `operation`, `leaves`, `glazed`, `leafConstruction`, `
 `swingSide`, `openAngle` and `openFraction` do not apply to it.
 
 //!! not sure about separation of window and panes.  E.g. a fairly classic window would be a single opening, with 2 x even width panes, but one of the two of those panes in 2 sections, only one part of which opens.
+//** See the answer after your next comment.
 //!! same can happen with doors - e.g. the door within a door of a palace.  But this kind of setup is much more common for windows.  Do I think we need multiple subdivisions of windows from day 1.
+//** A real need, but SimpleDraw doesn't model subdivided windows, so nothing in the round-trip test requires it in 0.0.1. Two options: (a) defer to the opening-detail extension, keeping `leaves` as the simple count; (b) add a `panes` list now, each pane with a relative width, an operation, and an optional horizontal split into an opening and a fixed part (covering a top-hung fanlight over a fixed pane, or a wicket door within a gate). Recommended: (a) for 0.0.x, but shape `leaves` so it can grow into (b) without breaking files. Your call.
 
 ### 14.4 Finishes
 
@@ -822,6 +846,8 @@ A doorway has no leaf, so `operation`, `leaves`, `glazed`, `leafConstruction`, `
 > **Open (D23):** the reveal finish was proposed so that reveal colours can be
 > stated. Per-face reveal finishes (head, jambs and sill separately) are
 > deferred. //!! I think it makes sense to separate out head+jambs from sill as 2 different properties.  That said, sills arguably belong alongside skirting, architraves, dado rails and picture rails, and maybe we don't want to bite off all of that in v0.1?
+>
+> //** Agreed with both halves. Proposed: `revealFinish` covers head and jambs; the sill belongs with the trims (skirting, architraves, dado and picture rails), which you added to the deferred list. Not applied yet.
 
 ### 14.5 Example
 
@@ -854,6 +880,7 @@ as seen from the room) and the lines of separators.
 Derived keys: `polygon` (the outline, a polygon) and `area` (its area, in
 square metres, measured to the wall faces). A reader that computes an area
 itself SHOULD say how it measured it. //!! Not clear what this means - what's an example of this?
+//** Areas can be measured several ways: to the inner wall faces (net internal), to the outer faces (gross external), or by a standard such as ANSI Z765, which treats wall thickness its own way. Example: a tool showing "12.4 m² (internal)". Proposed: replace the sentence with that example. Not applied yet.
 
 A room whose point is not enclosed is an error that a reader repairs (section
 20.2).
@@ -867,8 +894,6 @@ and uses `"other"` for anything that does not fit.
 
 `bedroom`, `living`, `dining`, `kitchen`, `bathroom`, `toilet`, `utility`,
 `hall`, `landing`, `study`, `storage`, `garage`, `conservatory`, `other`.
-
-> **Open (D32):** the contents of the room-use list. //!! seems OK.
 
 ### 15.3 Areas
 
@@ -921,8 +946,10 @@ The handedness of the stair follows from its turns.
 ```
 
 //!! for a staircase that turns 90 degrees, segments could easily have differing widths.  I think width should be on the segment not the staircase?
+//** Agreed. Proposed: `width` on each segment, with the staircase's `width` as the default for segments that don't state one. Not applied yet.
 
 //!! What about staircases that split - central flight up to a half-landing, and then segments left and right?
+//** Not covered: segments are one chain. Proposed: defer branching staircases (a landing with more than one onward flight) to a later version and add them to "Not in this version". Representable later by letting a landing list its onward segments. Not applied yet.
 
 ### 16.2 Floor openings
 
@@ -992,6 +1019,7 @@ o'clock and its front faces 6 o'clock. `mirror` reflects the item across the
 line from its back to its front, through its centre, before rotation.
 
 //!! for some items the width/depth/height will be fixed based on the catalog id.  In these cases are width/depth optional?
+//** Recommended: keep width and depth required even with a catalogue id. A reader that doesn't know the vendor's catalogue must still draw the item at the right size, which is the portability point of D38. A tool that knows the catalogue can ignore them. Your call.
 
 ### 17.3 Items hosted on walls
 
@@ -1022,9 +1050,6 @@ Hosting does not chain: an item cannot be hosted on another item.
   "host": { "wall": "w3", "anchor": "start", "position": 1.5, "face": "left", "distance": 0.05 },
   "derived": { "position": [4.5, 3.9], "rotation": 0 } }
 ```
-
-> **Open (D57):** item hosting was brought into 0.0.1 so that items on walls
-> (for example pictures) in an existing tool's files are kept on conversion. //!! OK
 
 ## 18. Materials
 
@@ -1065,6 +1090,7 @@ herringbone, unit size, joints) is deferred to a later extension. A name valid
 in this version will stay valid when that detail arrives.
 
 //!! not sure about this - what's the difference beteen a white plaster wall and a white painted wall?  I a painted block wall block+color or paint?  Just not sure paint earns a place vs. being implicit from color.  How does wallpaper work without an image for the pattern?  SImilarly laminate/vinyl?
+//** Fair challenge. Proposed principle: a material name says what the surface looks like as a family (its texture), and colour says its colour. So drop `paint` (white plaster and white paint are both "plaster" in white). Name visual families, not products: laminate and vinyl look like wood, tile or stone, so they'd be `wood` or `tile` here, with the product type in the later detail extension. Patterned finishes (wallpaper, printed vinyl) need an image, which arrives with the glTF fallback in 0.2; until then they are `wallpaper` plus a colour. Revised starting list: brick, stone, concrete, plaster, wood, tile, carpet, wallpaper, glass, metal, other. Not applied yet.
 
 ## 19. Construction status
 
@@ -1083,6 +1109,7 @@ the appearance, for example existing in grey, new solid, and demolition
 dashed. A converter MUST NOT infer status from colour.
 
 //!! not sure why this is not a tag?
+//** See the tags-and-views proposal in §6: status becomes the reserved `status:` tag vocabulary.
 
 > **Open (D59):** the values are to be checked against IFC's element status
 > list before 0.1.
@@ -1134,10 +1161,6 @@ not represent:
 
 An editor MAY drop elements it cannot represent when it saves, but only after
 telling the person that it will.
-
-> **Open (D49):** this rule was revised to cover converters as well as
-> editors. Fuller rules for editors passing through data they cannot show are
-> planned for 0.2. //!! OK
 
 ## 21. Conformance
 
@@ -1196,7 +1219,8 @@ Deferred to a later version, or left to extensions:
 - chained hosting (an item hosted on another item);
 - spiral staircases;
 - per-face reveal finishes;
-- a design brief (requirements rather than geometry).
-- //!! skirting, architraves, dados, picture rails, sills.
+- a design brief (requirements rather than geometry);
+- trims: skirting, architraves, dado rails, picture rails and sills.
 
 //!! Drawings often have a table showing various info about the drawing: author, info etc.  Often that's data from metadata.  But is the layout of this somehow stored as part of the drawing.
+//** The content (author, client, project, date, revision, scale) belongs in metadata; the draft has name, description and dates but not author, client or revision. The layout of the title block is presentation, so the render extension (0.2). Proposed: add optional `author`, `client`, `project` and `revision` to metadata now, title-block layout deferred. Not applied yet.
