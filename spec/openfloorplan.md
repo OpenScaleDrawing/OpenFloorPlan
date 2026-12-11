@@ -639,6 +639,25 @@ between.
 Example: an external wall traced along its interior face, with the room on the
 left, has `leftWidth: 0` and `rightWidth` equal to the full thickness.
 
+Both widths are required and have no default. Only the writer reliably knows
+which side of a wall is outside; a reader inferring it from geometry would
+fail on gaps and unfinished plans, and two readers could draw the same file
+differently.
+
+Guidance for writers (not a conformance requirement):
+
+- Draw a wall's reference line where people measure: the interior face of an
+  external wall, so the whole thickness lies on the outside.
+- Centre the thickness only on internal walls, where both sides are rooms and
+  neither face is the obvious one to measure. Some internal walls are still
+  measured from a face, for example one that continues the line of an
+  external wall from a corner.
+- Check the direction: with `start` to `end` running clockwise round a
+  building (y up), the outside is on the left.
+
+A validator SHOULD warn when an external wall's thickness lies inside the
+building outline, which usually means its direction or widths are reversed.
+
 ### 13.2 Wall properties
 
 | Property | Type | Required | Meaning |
