@@ -59,6 +59,10 @@ OFP is built in two layers:
 Both layers are published in this one document. Each section heading says
 which layer it belongs to.
 
+Floor plan layer elements may be used in any drawing, including one with no
+walls and no levels: for example, items such as trees and shrubs in a garden
+plan.
+
 OFP is plan-first. It carries heights, elevations and materials so that a
 reader can build a simple 3D view, but it is not a general 3D model format.
 
@@ -69,7 +73,9 @@ marked with a callout in this form:
 
 > **Open (D00):** what is undecided, and what would change.
 
-The number refers to the project's decision list. Text near a callout is
+The number refers to the project's decision list. A callout that names a
+topic instead of a number marks a gap found in testing that has not yet been
+numbered. Text near a callout is
 written as normal specification text so that it can be read and implemented,
 but it may change.
 
@@ -204,14 +210,16 @@ file, and MUST report that it did so (section 20.3).
 
 ### 3.5 Assets and packages
 
-An image or other asset is referenced by a string `src`, which is either:
+An image or other asset is referenced by a string `src`, which is one of:
 
-- an absolute URL; or
-- a relative path inside a package.
+- an absolute URL, including a `data:` URL that carries the asset itself; or
+- a relative path.
 
 A **package** is a ZIP archive holding the OFP file as `plan.json` at its root,
-and assets under an `assets/` folder. Relative paths are resolved from the
-archive root, for example `"assets/ground-floor.png"`.
+and assets under an `assets/` folder. In a package, relative paths are
+resolved from the archive root, for example `"assets/ground-floor.png"`. In a
+bare file (one not in a package), a relative path is resolved from the file's
+own location, as a relative link in a web page is.
 
 A URL may be private, or may stop working. A reader MUST be able to open a file
 whose assets cannot be fetched, and SHOULD tell the person which assets are
@@ -276,6 +284,11 @@ A **point** is an array of two numbers, `[x, y]`.
 
 A **ring** is an array of at least three points forming a closed outline. The
 last point joins the first; the first point MUST NOT be repeated at the end.
+Two consecutive points MUST NOT be equal, and a ring MUST NOT cross or touch
+itself. A ring may run in either direction, clockwise or anticlockwise.
+
+A writer used to GeoJSON, where a ring repeats its first point at the end, is
+likely to write that point twice; a reader repairs it (section 20.2).
 
 A **polygon** is an object with an `outer` ring and an optional `holes` array
 of rings. Holes MUST lie inside the outer ring and MUST NOT overlap each other.
@@ -328,7 +341,7 @@ reader MAY ignore `style` and draw with its own styling.
 | Property | Type | Meaning |
 |---|---|---|
 | `stroke` | string | Outline colour. |
-| `fill` | string | Fill colour. Absent means no fill. For a label, the text colour. |
+| `fill` | string | Fill colour. Absent means no fill. For a label, the text colour; absent means the reader's default text colour (section 8). |
 | `width` | number | The drawn width of the outline, in metres on the drawing. Absent means the renderer's default hairline. |
 | `dash` | string | Outline pattern, from the table below. Default `"solid"`. |
 
@@ -395,6 +408,13 @@ Rules:
   derived values, and MAY ignore them.
 - A writer that changes an element, or anything an element's derived values
   depend on, MUST recompute that element's derived values or remove them.
+- In practice: a writer that changes a wall, a separator or a level SHOULD
+  recompute or remove the derived values of the rooms and walls on every level
+  the change affects, since room outlines, areas and `derived.levels` all
+  depend on them.
+- A writer that changes an element MUST remove any derived key on that element
+  that it does not understand, since it cannot know whether the change made it
+  wrong.
 - A writer MUST NOT put source data only in `derived`.
 
 Keys defined by this version are listed with each element type. Other keys
@@ -409,7 +429,9 @@ MAY appear and MUST be ignored by readers that do not know them.
 `tags` is an array of strings. An element may have any number of tags. Tags
 group elements, so that they can be selected together, and so that views can
 show, hide or lock them together (section 6.2). Tag names are free, and may
-contain spaces.
+contain spaces. Tags are case-sensitive: `Phase 2` and `phase 2` are
+different tags, and `Status:new` is a free tag, not a reserved one (below). An
+element MUST NOT list the same tag twice.
 
 ```json
 { "id": "item-7", "type": "sofa", "tags": ["Phase 2", "client choice"] }
@@ -467,12 +489,20 @@ the top-level `views` array.
 | `id` | string | yes | Identifier (section 5.1). |
 | `name` | string | no | A human-readable name, for example `"Existing"`. |
 | `rules` | array | no | Rules, applied in order (below). |
-| `bounds` | polygon | no | The area of the drawing the view shows, exports and prints (section 4.4). A rectangle is a polygon with four points. Absent means the whole drawing. |
+| `bounds` | ring | no | The area of the drawing the view shows, exports and prints: an outline only, with no holes (section 4.4). A rectangle is a ring of four points. Absent means the whole drawing. |
 | `origin` | point | no | The point shown as (0, 0) on rulers and coordinate read-outs. Absent means the drawing's own (0, 0). Stored coordinates are unchanged. |
 | `extensions` | object | no | Extension data (section 12). |
 
 `bounds` and `origin` are in drawing coordinates, after each level's
-`offset` has been applied (section 13.2).
+`offset` has been applied (section 13.2). `bounds` frames the area shown; a
+renderer MAY clip what it draws to it.
+
+**Views never change geometry.** A view changes only what is drawn, and
+whether it can be edited. A hidden element is still part of the plan: a hidden
+wall still encloses rooms, a hidden element still carries the dimensions
+attached to it, and still hosts its openings, hosted items and attached
+labels, which keep their positions. Views apply to 3D renderers as well as 2D
+ones.
 
 **Rules.** Each rule selects elements and applies an effect to them.
 
@@ -503,10 +533,15 @@ states `visible`, and its lock by the last rule that selects it and states
 `lock`. The two effects are independent, so a rule that states only `lock`
 does not change visibility.
 
-A rule that selects a wall also applies to the openings and items hosted on
-it, so hiding walls hides what is in them, however the rule selects. A later
-rule may still select a hosted element directly and change it. Selecting by
-tag reaches hosted elements through tag inheritance as well (section 6.1).
+**Hosted elements.** A rule that selects a wall and states no `tag` selector
+(one that selects by `elementType`, or states no selector) also applies to the
+openings and items hosted on that wall, so hiding walls hides what is in them.
+(`itemCategory` selects only items, so it never selects a wall.) A rule that
+states a `tag` selector reaches hosted elements only through tag inheritance
+(section 6.1), which already respects a hosted element's own value in a
+reserved namespace: a rule selecting `status:existing` does not reach a new door in an
+existing wall, because the door's `status:new` replaced the inherited value. A
+later rule may still select a hosted element directly and change it.
 
 ```json
 "views": [
@@ -537,12 +572,21 @@ In 2D, elements are drawn in this order, later elements on top:
 2. Where `order` is equal, by category, in this order: images; areas and
    rooms; shapes with a fill; floor openings; stairs; walls, separators and
    openings; items; shapes without a fill; dimensions; compasses and scale
-   bars; labels.
+   bars; labels. Where a category holds more than one list, the lists are
+   drawn in the order named: areas before rooms; walls, then separators, then
+   openings; compasses before scale bars.
 3. Where both are equal, earlier in its list first.
 
-`order` is for exceptions, for example a rug drawn under a table. Writers
-SHOULD write plain numbers and SHOULD NOT write `order` where the default
-gives the right result.
+A shape counts as having a fill only if it is closed (a polygon, a whole
+ellipse or a closed curve) and has a `style.fill`. Open shapes (polylines,
+open curves and open arcs, section 7.1) are never filled, so they count as
+shapes without a fill even if they carry a `style.fill`.
+
+`order` is for exceptions, for example a filled shape that must be drawn over
+the walls. Most layering needs no `order`: a rug listed before the table on it
+is already drawn underneath, by step 3. A negative `order` on a rug would draw
+it below the room's floor fill too, hiding it. Writers SHOULD write plain
+numbers and SHOULD NOT write `order` where the default gives the right result.
 
 Tags and views have no effect on drawing order.
 
@@ -564,7 +608,8 @@ Every shape has a `kind`. The kinds are:
 | `curve` | `points`: at least 2 curve points; optional `closed` (default `false`) | A smooth curve (section 7.2). |
 
 A shape's outline is drawn with its `style.stroke`. A closed shape (polygon,
-whole ellipse, closed curve) is filled with `style.fill` if present.
+whole ellipse, closed curve) is filled with `style.fill` if present. An open
+shape (polyline, open curve, arc) is never filled.
 
 ```json
 { "id": "path-1", "kind": "polyline", "points": [[0, 0], [2, 0.5], [4, 0.5]],
@@ -581,8 +626,9 @@ ellipse's own frame, before `rotation` is applied. The point at angle θ is
 about the centre. When `radiusX` equals `radiusY` the arc is circular, and θ
 is the true direction from the centre.
 
-`startAngle` and `sweep` MUST appear together. An arc is open, so it is not
-filled. Without them, the shape is the whole ellipse.
+`startAngle` and `sweep` MUST appear together, and `sweep` MUST NOT be 0. An
+arc is open, so it is not filled, even if it has a `style.fill`. Without them,
+the shape is the whole ellipse.
 
 ```json
 { "id": "gate-swing", "kind": "ellipse", "center": [6.5, -2.4],
@@ -616,14 +662,20 @@ A label is text placed on the drawing.
 
 | Property | Type | Required | Meaning |
 |---|---|---|---|
-| `text` | string | yes | The text, shown exactly as written (section 8.2). |
-| `size` | number | yes | The text height, in metres on the drawing. |
-| `position` | point | see below | The centre of the text. |
+| `text` | string | yes | The text, shown exactly as written (section 8.2). It may contain line breaks (`\n`). |
+| `size` | number | yes | The font size, in metres on the drawing: the em height, as CSS `font-size` defines it. |
+| `position` | point | see below | The centre of the text block's bounding box. |
 | `rotation` | number | no | Angle (section 4.3). Default 0, reading left to right. |
 | `attachment` | object | see below | What the label moves with (section 8.1). |
 
-A label MUST have exactly one of `position` and `attachment`. Its colour is
-`style.fill`.
+A label MUST have exactly one of `position` and `attachment`.
+
+Text with line breaks is drawn as lines stacked top to bottom, each line
+centred, at a line spacing the reader chooses. The block of lines as a whole
+is centred on the label's position, and rotates about it.
+
+A label's colour is `style.fill`. A label with no `style.fill` is drawn in
+the reader's default text colour, normally black; it is never invisible.
 
 ### 8.1 Attachment
 
@@ -644,6 +696,19 @@ centre of its span on the wall's reference line; for a wall or separator, the
 midpoint of its reference line; for a room, its `point`; for a compass or
 scale bar, its `position`; for a shape, area, image or floor opening, the
 centre of its bounding box.
+
+An element's **rotation**, for `"positionAndRotation"`, is: for an item, its
+`rotation` (for a hosted item, the rotation its wall gives it, section 18.3);
+for a wall or separator, the direction of its reference line from `start` to
+`end` (section 4.3); for an opening, the direction of its wall's reference
+line; for an ellipse shape or an image, its `rotation`. Every other element
+has no rotation, and a label attached to it with `"positionAndRotation"`
+behaves as with `"position"`.
+
+**Level.** An attached label takes its level from the element it is attached
+to, and MUST NOT carry `level`, as for openings (section 13.3). Its offset is
+in that element's coordinates: a level's coordinates if the element is on a
+level, drawing coordinates if it is on the sheet.
 
 A writer SHOULD store the label's resolved position as `derived.position`, so
 a reader that does not support attachment can still place it.
@@ -680,6 +745,10 @@ element when it changes.
 
 A dimension MUST have either both `from` and `to`, or `of`.
 
+For example, a dimension from `[0, 0]` to `[3, 0]` runs east, so its left is
+north: `"offset": 0.5` draws the dimension line along y = 0.5, and
+`"offset": -0.5` along y = -0.5.
+
 `of` measures the length of a wall or separator (an invisible room boundary,
 section 14.6):
 
@@ -690,6 +759,11 @@ section 14.6):
 
 For an attached dimension, `from` and `to` are the start and end of the
 measured edge. A writer SHOULD store them as `derived.from` and `derived.to`.
+
+An attached dimension takes its level from the wall or separator it measures,
+and MUST NOT carry `level`, as for openings (section 13.3).
+
+Where a face's ends lie depends on how walls are joined (section 14.5).
 
 Dimensions in this version are only these explicit ones. Some tools also show
 contextual measurements computed from geometry, such as the intervals between
@@ -711,6 +785,9 @@ traced or a site photograph.
 | `width`, `height` | number | yes | The image's size on the drawing, in metres. |
 | `rotation` | number | no | Angle (section 4.3). Default 0. |
 
+The picture is drawn to fill exactly `width` by `height`. If those do not
+match the picture's own aspect ratio, it is stretched to fit.
+
 An image on a level is that level's background. An image may be large and
 private; see section 3.5.
 
@@ -730,6 +807,7 @@ A compass rose shows which way north is.
 |---|---|---|---|
 | `position` | point | yes | The centre of the compass rose. |
 | `size` | number | yes | Its diameter, in metres on the drawing. |
+| `symbol` | string | no | `"rose"` (default), a compass rose, or `"arrow"`, a simple north arrow. Either way, `size` is the diameter of the circle the symbol fits in. |
 
 A compass rose has no direction of its own: it points to
 `metadata.northAngle` (section 3.3), so it cannot disagree with it. If
@@ -809,8 +887,13 @@ Levels are a flat list. They do not contain elements; elements name their
 level.
 
 **Levels are ordered by elevation.** There is no separate ordering field, and
-no level numbers. A mezzanine or split level is a level whose elevation lies
-between two others. How a tool numbers or names levels for display (for
+no level numbers. A writer MUST list levels in ascending order of elevation,
+lowest first. Levels with equal elevations keep the order they are listed in.
+A reader that finds the levels out of order sorts them, keeping list order
+between equal elevations, and reports it (section 20.2). So the first level
+in the list, which elements fall back to (section 13.3), is always the
+lowest. A mezzanine or split level is a level whose elevation lies between
+two others. How a tool numbers or names levels for display (for
 example "Level 1", or counting from the ground floor) is its own choice.
 
 A level that covers only part of the building, such as a mezzanine at one end,
@@ -838,7 +921,8 @@ level's position in **drawing coordinates**.
   implied level with elevation 0, height 2.4 and cut height 1.2.
 - If the file has levels, a **floor plan element** (wall, separator, room,
   area, floor opening, item) MAY name its level. One that omits `level` is on
-  the file's first level, the first in the `levels` list.
+  the file's first level: the first in the `levels` list, which is the lowest
+  (section 13.1).
 - A **drawing-layer element** (shape, label, dimension, image, compass, scale
   bar) MAY name a level, and is then drawn on that level's plan, in that
   level's coordinates. One that omits `level` is on the **sheet**: it is drawn
@@ -846,6 +930,10 @@ level's position in **drawing coordinates**.
   arrows, scale bars and notes usually sit on the sheet.
 - An opening, and an item hosted on a wall, take their level from their wall
   and MUST NOT carry `level`: a second value could contradict the wall's.
+- Likewise, a label with an `attachment` takes its level from the element it
+  is attached to (section 8.1), and a dimension with `of` from the wall or
+  separator it measures (section 9). Both MUST NOT carry `level`, so that
+  their coordinates are never ambiguous.
 - A staircase names its levels with `from` and `to` instead (section 17.1),
   and MUST NOT carry `level`.
 
@@ -854,14 +942,22 @@ level's position in **drawing coordinates**.
 Each level has a **cut plane**: a horizontal plane `cutHeight` above the
 level's floor, at which its plan is drawn as if sliced through.
 
-- **Walls, separators and the openings in them** appear on a level's plan if
-  their vertical extent crosses that level's cut plane: if the bottom is at or
-  below the cut plane and the top is above it. A wall's vertical extent runs
-  from its level's elevation up by its height. A wall may be taller than its
+- **Walls and separators** always appear on their own level's plan. A wall
+  or separator whose top is at or below the cut plane, such as a balustrade or
+  a low garden wall, is still shown there; renderers MAY style it differently.
+- A wall or separator also appears on **another level's plan** if its
+  vertical extent crosses that level's cut plane: if the bottom is at or below
+  the cut plane and the top is above it. A wall's vertical extent runs from
+  its level's elevation up by its height. A wall may be taller than its
   level's height, for example in a double-height room, so one wall can appear
   on the plans of several levels. A separator has no height of its own, so its
-  extent is that of a wall of its level's `height`. An opening appears on
-  every plan its wall appears on.
+  extent is that of a wall of its level's `height`.
+- **Openings** always appear on their wall's own level's plan. On another
+  level's plan, an opening appears only if its own vertical extent crosses
+  that level's cut plane. An opening's vertical extent runs from its sill to
+  its head: from its wall's level's elevation plus `sillHeight`, up by its
+  `height`. So a ground floor door in a double-height wall is not drawn on the
+  upper plan, while a tall hall window that crosses the upper cut plane is.
 - **Every other floor plan element** (items, rooms, areas, stairs, floor
   openings) appears only on the plan of the level it is on, whatever its
   height. Drawing-layer elements appear on their level's plan, or on every
@@ -870,13 +966,17 @@ level's floor, at which its plan is drawn as if sliced through.
   footprint. This applies to the cut-plane rule too: a wall that crosses the
   cut plane but lies outside the footprint is not shown.
 
+> **Open (footprint clipping):** this draft does not say whether a wall that
+> lies partly inside and partly outside a footprint is clipped at the
+> footprint's edge, shown whole, or left out.
+
 A wall from another level is drawn at its own coordinates, which are the same
 on every level (section 13.2), placed on the drawing with the offset of the
 level being shown.
 
 A window in a double-height room, or on a stair landing, is an opening in a
-tall wall with a high sill. It is shown on whichever plans the cut-plane rule
-selects for its wall.
+tall wall with a high sill. It is shown on its wall's own level's plan, and on
+the plan of any other level whose cut plane its sill-to-head extent crosses.
 
 Renderers MAY style elements that lie above the cut plane differently, for
 example wall cabinets drawn dashed, as they choose.
@@ -887,6 +987,11 @@ data apply (section 5.6): readers MAY use it, and a writer MUST recompute it
 when levels, heights, cut heights or footprints change. A minimal reader can
 draw a level's plan from the elements that are on that level, plus the walls
 and separators whose `derived.levels` include it, with their openings.
+
+Such a reader may draw a door on a plan where the opening rule above would
+leave it out. A reader that relies on `derived.levels` instead of applying
+this section is fine for a simple viewer, but is not a conforming 2D reader
+(section 21.1), and so cannot be a full implementation (section 21.4).
 
 ## 14. Walls and separators
 
@@ -921,6 +1026,32 @@ Guidance for writers (not a conformance requirement):
   external wall from a corner.
 - Check the direction: with `start` to `end` running clockwise round a
   building (y up), the outside is on the left.
+- Where a person gives the position of a door or window as a distance to its
+  edge, convert it to the centre: `position` is the distance from the anchor
+  end to the near edge, plus half the `width` (section 15.1). A 0.9 m door
+  whose edge is 0.15 m from the wall's start has `position` 0.6.
+
+Worked example (not a conformance requirement): the external walls of a
+rectangular building 4 m by 3 m inside, with walls 0.3 m thick. Each wall runs
+clockwise round the building along its interior face, so the outside is on
+its left, `leftWidth` is the full thickness and `rightWidth` is 0. Each wall's
+end connects to the next wall's start (section 14.5).
+
+```json
+"walls": [
+  { "id": "w-west", "start": [0, 0], "end": [0, 3], "leftWidth": 0.3, "rightWidth": 0,
+    "connections": [{ "at": "end", "to": "w-north", "toEnd": "start" }] },
+  { "id": "w-north", "start": [0, 3], "end": [4, 3], "leftWidth": 0.3, "rightWidth": 0,
+    "connections": [{ "at": "end", "to": "w-east", "toEnd": "start" }] },
+  { "id": "w-east", "start": [4, 3], "end": [4, 0], "leftWidth": 0.3, "rightWidth": 0,
+    "connections": [{ "at": "end", "to": "w-south", "toEnd": "start" }] },
+  { "id": "w-south", "start": [4, 0], "end": [0, 0], "leftWidth": 0.3, "rightWidth": 0,
+    "connections": [{ "at": "end", "to": "w-west", "toEnd": "start" }] }
+]
+```
+
+The reference lines meet exactly at the interior corners. How the outer faces
+are joined at those corners is not yet defined (section 14.5).
 
 A validator SHOULD warn when an external wall's thickness lies inside the
 building outline, which usually means its direction or widths are reversed.
@@ -975,6 +1106,11 @@ Each connection is an object:
 A connection SHOULD be stated on one of the two walls only. A reader MUST
 treat it as applying to both.
 
+> **Open (wall joins):** this draft does not yet define how the faces of
+> walls are joined geometrically at a corner or a T-junction (for example
+> mitred, or one wall running past the other), and so where a face's ends lie,
+> which affects `"left"` and `"right"` dimensions (section 9).
+
 ```json
 { "id": "w2", "start": [4, 0], "end": [4, 3], "leftWidth": 0, "rightWidth": 0.3,
   "connections": [{ "at": "start", "to": "w1", "toEnd": "end" }] }
@@ -1012,7 +1148,7 @@ own list and name their wall. An opening takes its level from its wall
 | `anchor` | string | no | `"start"` (default) or `"end"`: the wall end the position is measured from. |
 | `position` | number | yes | Distance along the reference line from the `anchor` end to the **centre** of the opening, in metres. |
 | `width` | number | yes | The structural opening: the width of the hole in the wall, in metres. |
-| `height` | number | no | The structural height, in metres. Default 2.0 for doors, gates and doorways, 1.2 for windows. |
+| `height` | number | no | The structural height, in metres. Default 2.0 for doors and doorways; for gates, the lower of 2.0 and the wall's height; 1.2 for windows. |
 | `sillHeight` | number | no | Height of the bottom of the opening above the level's floor. Default 0 for doors, gates and doorways, 0.9 for windows. |
 | `inset` | number | no | Where the frame (or, without a frame, the leaf) sits in the wall's thickness: the distance from the face named by `insetFace` to the nearest face of the frame. Default 0. |
 | `insetFace` | string | no | `"left"` (default) or `"right"`. |
@@ -1024,7 +1160,10 @@ fixed distance from a corner when the wall is resized, as builders dimension
 it.
 
 An opening SHOULD lie within its wall: `position - width / 2 >= 0` and
-`position + width / 2 <=` the wall's length.
+`position + width / 2 <=` the wall's length. Its head (`sillHeight` plus
+`height`) SHOULD be no higher than the wall's top, and it SHOULD NOT overlap
+another opening in the same wall. Section 20.2 says what a reader does when
+these do not hold.
 
 ### 15.2 Outline
 
@@ -1033,6 +1172,11 @@ An opening SHOULD lie within its wall: `position - width / 2 >= 0` and
 | `shape` | string | `"rectangle"` (default) or `"arched"`. |
 | `archRise` | number | For `"arched"`: the height of the arch above its springing line, in metres. Default `width / 2` (a semicircle). Included in `height`. |
 
+The springing line is the line across the opening `archRise` below its head.
+With any `archRise` other than `width / 2`, the arch is the arc of a circle
+through three points: the two springing points, at the jambs, and the apex,
+at the centre of the head.
+
 ### 15.3 Operation and leaves
 
 | Property | Type | Default | Meaning |
@@ -1040,8 +1184,8 @@ An opening SHOULD lie within its wall: `position - width / 2 >= 0` and
 | `operation` | string | see below | How the leaf moves. |
 | `leaves` | integer | 1 | For a door or gate, the number of leaves. For a window, the number of equal-width panes it is divided into (below). |
 | `glazed` | boolean | `false` | Whether a door's leaves are glazed. |
-| `leafConstruction` | string | `"solid"` for doors, `"open"` for gates | `"solid"` or `"open"` (bars or railings you can see through), so a gate in railings draws as railings. Doors and gates only. |
-| `hingeEnd` | string | `"start"` | Which wall end the leaf is hinged on, slides towards, or folds towards when opening. |
+| `leafConstruction` | string | `"solid"` for doors, `"open"` for gates | `"solid"` or `"open"` (bars or railings you can see through), so a gate in railings draws as railings. Doors and gates only: a window MUST NOT carry it. |
+| `hingeEnd` | string | `"start"` | Which jamb the leaf is hinged on, slides towards, or folds towards when opening: the jamb nearer the wall's `start`, or the jamb nearer its `end`. |
 | `swingSide` | string | `"left"` | Which side of the wall the leaf opens into (swing, folding), or is on (sliding, pocket, vertical sliding). For a window, the side it opens towards. |
 | `openAngle` | number | 0 | For `"swing"`: how far the leaf is open, in degrees from closed. |
 | `openFraction` | number | 0 | For every other operation: how far open, from 0 (closed) to 1 (fully open). |
@@ -1056,8 +1200,16 @@ such as half-glazed doors, glazed panels and sidelights, belong to the
 opening-detail extension deferred to a later version (section 22).
 
 `hingeEnd` and `swingSide` are relative to the wall's direction, so they have
-one meaning whichever side the reader stands on. For a double swing door,
+one meaning whichever side the reader stands on. `hingeEnd` names a jamb of
+the opening, not an end of the wall: for a door in the middle of a wall,
+`"start"` means the jamb nearer the wall's `start`. "Left" and "right" in
+`swingSide` are as section 14.1 defines them, for someone walking along the
+wall's reference line from `start` to `end`. For a double swing door,
 `hingeEnd` is ignored.
+
+> **Open (door symbol):** this draft does not yet say how the 2D symbol of a
+> swing door relates to `openAngle`: whether the leaf is drawn at `openAngle`,
+> or always drawn open with its swing arc, whatever `openAngle` says.
 
 Door and gate operations (default `"swing"`):
 
@@ -1086,8 +1238,8 @@ Window operations (default `"fixed"`):
 | `sliding` | Slides horizontally. |
 | `verticalSliding` | Slides vertically (sash window). |
 
-A doorway has no leaf, so `operation`, `leaves`, `glazed`, `leafConstruction`, `hingeEnd`,
-`swingSide`, `openAngle` and `openFraction` do not apply to it.
+A doorway has no leaf, so it MUST NOT carry `operation`, `leaves`, `glazed`,
+`leafConstruction`, `hingeEnd`, `swingSide`, `openAngle` or `openFraction`.
 
 ### 15.4 Finishes
 
@@ -1126,6 +1278,11 @@ separators around a point inside it.
 
 The room's outline follows the faces of the walls around it (the inner faces,
 as seen from the room) and the lines of separators.
+
+> **Open (room finding):** this draft does not yet define how a room's outline
+> is found: which walls and separators count as enclosing it, what gap
+> between them is tolerated, how walls standing free inside a room are
+> treated, and when a reader falls back to `derived.polygon`.
 
 Derived keys: `polygon` (the outline, a polygon) and `area` (its area, in
 square metres, measured to the wall faces). Areas can be measured in several
@@ -1227,10 +1384,17 @@ a segment without one takes the staircase's `width`.
 | `type` | Properties | Meaning |
 |---|---|---|
 | `flight` | `risers` (integer, 1 or more); `length` (number) | A straight flight, `length` metres long on plan. |
-| `landing` | `turn`: `"none"` (default), `"left"` or `"right"`; `length` (number, for `"none"`) | A flat landing. A turning landing is a square of side equal to its width and turns the direction of travel 90 degrees. A half-turn is two turning landings in a row. |
+| `landing` | `turn`: `"none"` (default), `"left"` or `"right"`; `length` (number, required when `turn` is `"none"`) | A flat landing. A landing that does not turn MUST give its `length`. A turning landing is a square of side equal to its width and turns the direction of travel 90 degrees. A half-turn is two turning landings in a row. |
 | `winder` | `turn`: `"left"` or `"right"`; `risers` (integer, 1 or more) | A turn of 90 degrees made with tapered steps, within a square of side equal to its width. |
 
 The handedness of the stair follows from its turns.
+
+On plan, a flight of n risers has n − 1 treads of equal depth along its
+`length`, and is drawn with n − 1 tread lines across it, one at the front edge
+of each tread. The first tread line is the flight's bottom edge; the last
+riser rises at the flight's top edge, to the next segment or the floor above.
+Where two consecutive segments have different widths, they are centred on a
+shared centreline.
 
 ```json
 { "id": "stair-1", "from": "ground", "to": "first",
@@ -1258,7 +1422,9 @@ level).
 *Floor plan layer.*
 
 An item is furniture, a fitting or a fixture: a bed, a kitchen cabinet, a
-radiator.
+radiator. Items may also be used outside buildings, and in drawings with no
+walls or levels at all, for example the trees and shrubs on a garden plan
+(section 1).
 
 ### 18.1 Identity
 
@@ -1280,12 +1446,13 @@ example, all furniture (section 6.2) without every item being tagged.
 | `furniture` | `armchair`, `barStool`, `bed`, `bedsideTable`, `bookcase`, `chestOfDrawers`, `coffeeTable`, `cotBed`, `cupboard`, `desk`, `deskChair`, `diningChair`, `diningTable`, `doubleBed`, `filingCabinet`, `floorLamp`, `gardenTable`, `kingBed`, `ottoman`, `shelves`, `sideTable`, `sideboard`, `singleBed`, `sofa`, `tvUnit`, `twoSeatSofa`, `uprightPiano`, `wardrobe` |
 | `fixture` | `basin`, `bath`, `kitchenCabinet`, `kitchenIsland`, `kitchenSink`, `radiator`, `shower`, `showerTray`, `toilet`, `wallCabinet`, `wallShelf` |
 | `appliance` | `dishwasher`, `extractorHood`, `fridge`, `fridgeFreezer`, `oven`, `rangeCooker`, `stovetop`, `tumbleDryer`, `tv`, `tvStand`, `washingMachine` |
-| `decor` | `mirror`, `picture`, `plant`, `rug` |
+| `decor` | `mirror`, `picture`, `plant`, `rug`, `shrub`, `tree` |
 | `other` | `other` |
 
 Fixtures are fitted to the building: sanitary ware, built-in kitchen units,
 radiators. Appliances are powered equipment. Decor is pictures, mirrors,
-plants, rugs and the like.
+plants, rugs and the like, including the trees and shrubs of a garden. The
+`width` and `depth` of a tree or shrub are those of its canopy.
 
 `tv` is a wall-mounted television; `tvStand` a television on a stand.
 `shelves` is a free-standing shelving unit; `wallShelf` a shelf fixed to a
@@ -1326,8 +1493,9 @@ have exactly one of `position` and `host`.
 | `face` | string | yes | `"left"` or `"right"`: the face the item is against. |
 | `distance` | number | no | Gap between that face and the item's back, in metres. Default 0. |
 
-A hosted item's back faces the wall, so its `rotation` is set by the wall and
-any stated `rotation` is ignored. Its height off the floor is its
+A hosted item's back faces the wall: its `width` runs along the wall, and its
+`depth` out from the face. So its rotation follows from the wall's direction
+and the face it is on, and any stated `rotation` is ignored. Its height off the floor is its
 `elevation`, as for any item. It takes its level from its wall and MUST NOT
 carry `level` (section 13.3). It inherits its wall's tags unless it has
 `inheritTags: false` (section 6.1).
@@ -1377,7 +1545,7 @@ appearance: it multiplies it, as glTF's base colour factor multiplies a
 texture. So white (`#ffffff`) leaves the reader's appearance unchanged. A
 finish with a colour and no material is a plain surface of that colour. A
 reader that does not know a name treats it as `other`, using the colour if
-there is one.
+there is one (section 20.2).
 
 ```json
 "leftFinish": { "material": "tile", "color": "#e8e4dc" }
@@ -1401,6 +1569,7 @@ A writer:
   dangling references;
 - MUST follow the rules on derived data (section 5.6) and on extensions
   (section 12);
+- MUST list levels in ascending order of elevation (section 13.1);
 - SHOULD give exactly equal coordinates where walls meet;
 - SHOULD round lengths and angles as section 4.1 describes;
 - SHOULD omit properties whose value is the default.
@@ -1421,15 +1590,62 @@ A reader SHOULD repair, and MUST report, at least these:
 
 | Problem | Repair |
 |---|---|
-| An element that is missing a required property, or has one of the wrong type | Drop the element. |
-| A property with an enumerated value the reader does not know | Treat the property as absent. |
+| An element that is missing a required property, or has a required property of the wrong type | Drop the element. |
+| An optional property of the wrong type | Treat the property as absent. |
+| An invalid sub-object inside an element | Drop the sub-object on its own, where the element remains meaningful without it (below). |
+| A property with a value this version does not define | See "Unknown values" below. |
+| A ring whose last point repeats its first | Drop the repeated last point. |
+| Levels not listed in ascending order of elevation | Sort them by elevation, keeping list order between equal elevations (section 13.1). |
 | A tag in a reserved namespace with a value the reader does not know | Ignore the tag. |
 | An element with more than one tag in the same reserved namespace | Keep the first of them; ignore the others. |
-| Two elements, levels or views with the same `id` | Keep the first under its `id`; give each later one a new `id`. References resolve to the first. |
+| Two elements, levels or views with the same `id` | Keep the first under its `id`; give each later one a new `id`. References resolve to the one kept. "First" is by this fixed order of lists, then by position within a list: `views`, `levels`, `walls`, `separators`, `openings`, `rooms`, `areas`, `stairs`, `floorOpenings`, `items`, `shapes`, `labels`, `dimensions`, `images`, `compasses`, `scaleBars`. |
+| A reference to an element of the wrong type, such as an opening whose `wall` is a separator, or a dimension `of` a room | Treat it as a dangling reference. |
 | An opening or hosted item whose wall is missing | Drop it. A hosted item MAY instead be placed at `derived.position`. |
 | A staircase whose `from` names a missing staircase, a segment that does not exist or is not a landing, or starts a loop of landings | Treat its `from` as absent. |
 | Any other dangling reference | Treat the reference as absent. |
+| An opening whose head (`sillHeight` plus `height`) is above its wall's top | Lower its head to the wall's top, keeping its sill. If its sill is at or above the wall's top, drop it. |
+| An opening wider than its wall, or overlapping another opening in the same wall | Draw it as given. |
 | A room whose point is not enclosed | Keep the room; treat its outline and area as unknown. |
+
+**Invalid sub-objects.** A sub-object is invalid if it is missing a required
+property, or has a required property of the wrong type or with an unknown
+value. The reader drops it, and keeps the element that holds it:
+
+| Invalid sub-object | What remains |
+|---|---|
+| A stair segment | The staircase, with its other segments. If no segment remains, the staircase is dropped. |
+| A wall's or separator's connection | The wall or separator, with its other connections. |
+| A view rule | The view, with its other rules. |
+| A finish (`material`, `leftFinish`, `floorFinish` and so on) | The element, without that finish. |
+| A staircase's `from` object | The staircase, with `from` absent. |
+| An item's `host` | See "Cascades" below. |
+| A label's `attachment` | See "Cascades" below. |
+| A dimension's `of` | See "Cascades" below. |
+
+**Cascades.** One repair can leave an element without something it needs, and
+a second repair follows. A label's `attachment` or a dimension's `of` whose
+element is dangling becomes absent along with its reference. Then:
+
+- a label left with neither `position` nor `attachment` is placed at
+  `derived.position` if it has one, and is otherwise dropped;
+- a dimension left with neither `of` nor `from` and `to` uses `derived.from`
+  and `derived.to` if it has them, and is otherwise dropped;
+- an item left with neither `position` nor `host` is dropped; a reader MAY
+  instead place it at `derived.position`, turned by `derived.rotation`.
+
+**Unknown values.** A property whose value this version does not define,
+perhaps because a later version added it, is read as follows:
+
+| Property | Read as |
+|---|---|
+| An item's `type` | `"other"`: drawn as a rectangle of the item's size, labelled with its name. |
+| An opening's `kind` | `"doorway"`: a gap with no leaf. Its leaf properties are ignored. |
+| A door's, gate's or window's `operation` | A leaf drawn closed, with no movement symbol: no swing arc, slide arrow or other mark of how it opens. Not the default operation. |
+| A shape's `kind` | Drop the shape. |
+| A stair segment's `type` | Drop the segment (as an invalid sub-object, above). |
+| A finish's `material` | `"other"` (section 19). |
+| Any other required property, such as a winder's `turn` or a host's `face` | The object is invalid: drop the element, or the sub-object as above. |
+| Any other optional property | Treat the property as absent, so its default applies. |
 
 ### 20.3 Reporting what could not be represented
 
@@ -1442,10 +1658,31 @@ not represent:
 An editor MAY drop elements it cannot represent when it saves, but only after
 telling the person that it will.
 
+### 20.4 Validators
+
+A validator checks a file against this specification: against the JSON
+Schema, and for the problems in section 20.2 that the schema cannot see, such
+as duplicate `id`s and dangling references. It SHOULD also warn, without
+failing the file, about:
+
+- implausible magnitudes: a wall longer than 200 m, an item wider or deeper
+  than 10 m, or any length that looks as if it was written in millimetres or
+  centimetres, such as a wall 300 m thick or a door 90 m wide;
+- levels not listed in ascending order of elevation (section 13.1);
+- an external wall whose thickness lies inside the building outline (section
+  14.1).
+
+It MAY warn about floating-point noise in lengths and angles (section 4.1).
+
+A reader ignores unknown properties (section 5.5), so a misspelt optional
+property, such as `sillheight` for `sillHeight`, silently loses its value. A
+validator SHOULD offer a strict mode that warns about every property name
+this version does not define, outside `extensions` objects.
+
 ## 21. Conformance
 
-There are three conformance classes for readers. Each also requires the rules
-in section 20.
+There are three conformance classes for readers, and one for writers. Each
+also requires the rules in section 20 that apply to it.
 
 ### 21.1 2D reader
 
@@ -1475,12 +1712,31 @@ A 3D reader builds a simple 3D view. It MUST:
 - build items, at least as boxes, at their elevations;
 - build stairs from their segments, levels and rises, and cut floor openings;
 - give walls, openings, floors and items an appearance for their material
-  names, or a plain one.
+  names, or a plain one;
+- apply the visibility rules of the view it shows (section 6.2), starting
+  with the default view.
 
-### 21.3 Full
+> **Open (floor slabs):** this draft does not yet say how far a level's floor
+> extends in 3D where the level has no `footprint`, nor how thick a floor is.
 
-A full implementation is both a 2D reader and a 3D reader, writes OFP, and
-preserves extension data as section 12 requires.
+### 21.3 Writer
+
+A writer is any tool that writes OFP, including one that generates plans,
+such as an AI tool working from an image. It conforms if every file it writes:
+
+- is valid against the JSON Schema for its version;
+- meets every MUST in this specification that applies to a file or a writer
+  (sections 5.6, 12 and 20.1 among them); and
+- uses only the values this version defines for each enumerated property,
+  such as item types, opening kinds, operations and material names.
+
+Honouring locks (section 6.2) is a duty of tools that let a person change a
+plan, such as editors. It is not part of writer conformance.
+
+### 21.4 Full
+
+A full implementation is a 2D reader, a 3D reader and a writer, and preserves
+extension data as section 12 requires.
 
 ## 22. Not in this version
 

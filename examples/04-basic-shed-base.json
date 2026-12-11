@@ -29,7 +29,7 @@
       "style": { "stroke": "#7f7f7f", "dash": "dotted" } }
   ],
   "dimensions": [
-    { "id": "dim-width", "from": [0, 2.4], "to": [3, 2.4], "offset": -0.5 },
+    { "id": "dim-width", "from": [0, 2.4], "to": [3, 2.4], "offset": 0.5 },
     { "id": "dim-depth", "from": [3, 0], "to": [3, 2.4], "offset": -0.5 },
     { "id": "dim-to-tree", "from": [3, 1.6], "to": [4.1, 1.6], "offset": 0, "confidence": 0.2 }
   ],

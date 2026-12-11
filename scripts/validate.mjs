@@ -1,7 +1,8 @@
 // Validates the OpenFloorPlan examples and conformance cases.
 //
-// Every file in examples/ must be valid against the schema and free of
-// identity and reference problems. Every file in conformance/ must be listed
+// Every file in examples/ must be valid against the schema, free of identity
+// and reference problems, and have well-formed rings (spec section 4.4).
+// Every file in conformance/ must be listed
 // in conformance/manifest.json, and must give the schema result and the
 // reference problem the manifest expects.
 //
@@ -9,6 +10,10 @@
 // any check failed; 2 when the checks could not run (schema or manifest
 // unreadable, no files found, a file not parseable as JSON). Anything but 0
 // is a failure.
+//
+// Warnings (spec section 20.4: implausible magnitudes, levels out of order)
+// are printed separately for the examples. They are not checks: they never
+// count as passed or failed, and do not change the exit code.
 
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -47,8 +52,9 @@ function jsonFiles (dir, exclude = []) {
   return names.filter(n => n.endsWith('.json') && !exclude.includes(n)).sort()
 }
 
-const ELEMENT_LISTS = ['shapes', 'labels', 'dimensions', 'images', 'compasses', 'scaleBars', 'walls',
-  'separators', 'openings', 'rooms', 'areas', 'stairs', 'floorOpenings', 'items']
+// In the order spec section 20.2 gives for resolving duplicate ids.
+const ELEMENT_LISTS = ['walls', 'separators', 'openings', 'rooms', 'areas', 'stairs', 'floorOpenings',
+  'items', 'shapes', 'labels', 'dimensions', 'images', 'compasses', 'scaleBars']
 
 // Identity and reference problems the schema cannot see (spec sections 5.1,
 // 6.2, 13, 14, 15, 17, 18, 20.2). Returns a list of { issue, detail }.
@@ -131,6 +137,117 @@ function referenceIssues (doc) {
   return issues
 }
 
+// Ring problems the schema cannot see (spec section 4.4): a repeated closing
+// point, consecutive equal points, and a ring that crosses or touches itself.
+// Returns a list of { issue, detail }.
+function ringIssues (doc) {
+  const issues = []
+  const rings = []
+  const isRing = r => Array.isArray(r) && r.length >= 3 &&
+    r.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))
+  const polygon = (at, poly) => {
+    if (!poly || typeof poly !== 'object') return
+    rings.push([`${at}.outer`, poly.outer])
+    if (Array.isArray(poly.holes)) poly.holes.forEach((h, i) => rings.push([`${at}.holes[${i}]`, h]))
+  }
+  for (const v of doc.views ?? []) rings.push([`views/${v.id}.bounds`, v.bounds])
+  for (const l of doc.levels ?? []) rings.push([`levels/${l.id}.footprint`, l.footprint])
+  for (const s of doc.shapes ?? []) if (s.kind === 'polygon') polygon(`shapes/${s.id}`, s)
+  for (const a of doc.areas ?? []) polygon(`areas/${a.id}.polygon`, a.polygon)
+  for (const f of doc.floorOpenings ?? []) polygon(`floorOpenings/${f.id}.polygon`, f.polygon)
+  for (const r of doc.rooms ?? []) polygon(`rooms/${r.id}.derived.polygon`, r.derived?.polygon)
+
+  const eq = (a, b) => a[0] === b[0] && a[1] === b[1]
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const within = (p, a, b) => Math.min(a[0], b[0]) <= p[0] && p[0] <= Math.max(a[0], b[0]) &&
+    Math.min(a[1], b[1]) <= p[1] && p[1] <= Math.max(a[1], b[1])
+  const meet = (a, b, c, d) => {
+    const d1 = cross(c, d, a)
+    const d2 = cross(c, d, b)
+    const d3 = cross(a, b, c)
+    const d4 = cross(a, b, d)
+    if (d1 * d2 < 0 && d3 * d4 < 0) return true
+    return (d1 === 0 && within(a, c, d)) || (d2 === 0 && within(b, c, d)) ||
+      (d3 === 0 && within(c, a, b)) || (d4 === 0 && within(d, a, b))
+  }
+  for (const [at, ring] of rings) {
+    if (!isRing(ring)) continue
+    const n = ring.length
+    if (eq(ring[0], ring[n - 1])) {
+      issues.push({ issue: 'ring-closed', detail: `${at} repeats its first point at the end` })
+      continue
+    }
+    if (ring.some((p, i) => i + 1 < n && eq(p, ring[i + 1]))) {
+      issues.push({ issue: 'ring-duplicate-point', detail: `${at} has two consecutive equal points` })
+      continue
+    }
+    let bad = false
+    for (let i = 0; i < n && !bad; i++) {
+      const a = ring[i]
+      const b = ring[(i + 1) % n]
+      const c = ring[(i + 2) % n]
+      // The next edge doubles back along this one.
+      if (cross(a, b, c) === 0 && (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) < 0) bad = true
+      // Any edge not next to this one meets it.
+      for (let j = i + 2; j < n && !bad; j++) {
+        if (i === 0 && j === n - 1) continue
+        if (meet(a, b, ring[j], ring[(j + 1) % n])) bad = true
+      }
+    }
+    if (bad) issues.push({ issue: 'ring-self-intersection', detail: `${at} crosses or touches itself` })
+  }
+  return issues
+}
+
+// Warnings (spec section 20.4). Returns a list of strings.
+function warnings (doc) {
+  const out = []
+  const num = v => typeof v === 'number' && Number.isFinite(v)
+  const pt = v => Array.isArray(v) && v.length === 2 && v.every(num)
+  const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1])
+  const units = '; written in millimetres or centimetres?'
+  for (const list of ['walls', 'separators']) {
+    for (const w of doc[list] ?? []) {
+      if (pt(w.start) && pt(w.end) && len(w.start, w.end) > 200) {
+        out.push(`${list}/${w.id} is ${len(w.start, w.end).toFixed(1)} m long, more than 200 m`)
+      }
+    }
+  }
+  for (const w of doc.walls ?? []) {
+    if (num(w.leftWidth) && num(w.rightWidth) && w.leftWidth + w.rightWidth > 2) {
+      out.push(`walls/${w.id} is ${w.leftWidth + w.rightWidth} m thick${units}`)
+    }
+    if (num(w.height) && w.height > 20) out.push(`walls/${w.id} is ${w.height} m high${units}`)
+  }
+  for (const i of doc.items ?? []) {
+    for (const k of ['width', 'depth']) {
+      if (num(i[k]) && i[k] > 10) out.push(`items/${i.id} ${k} is ${i[k]} m, more than 10 m${i[k] > 100 ? units : ''}`)
+    }
+    if (num(i.height) && i.height > 20) out.push(`items/${i.id} is ${i.height} m high${units}`)
+  }
+  for (const o of doc.openings ?? []) {
+    if (num(o.width) && o.width > 10) out.push(`openings/${o.id} is ${o.width} m wide${units}`)
+    for (const k of ['height', 'sillHeight']) {
+      if (num(o[k]) && o[k] > 20) out.push(`openings/${o.id} ${k} is ${o[k]} m${units}`)
+    }
+  }
+  const levels = doc.levels ?? []
+  for (const l of levels) {
+    for (const k of ['height', 'cutHeight']) {
+      if (num(l[k]) && l[k] > 20) out.push(`levels/${l.id} ${k} is ${l[k]} m${units}`)
+    }
+  }
+  for (let i = 1; i < levels.length; i++) {
+    const a = levels[i - 1].elevation ?? 0
+    const b = levels[i].elevation ?? 0
+    if (num(a) && num(b) && b < a) {
+      out.push(`levels are not in ascending order of elevation: "${levels[i].id}" (${b}) follows "${levels[i - 1].id}" (${a})`)
+      break
+    }
+  }
+  return out
+}
+
 function main () {
   const schema = readJson(SCHEMA)
   const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, strictRequired: false })
@@ -146,6 +263,7 @@ function main () {
   let failed = 0
   const pass = msg => { passed++; console.log(`PASS  ${msg}`) }
   const fail = msg => { failed++; console.log(`FAIL  ${msg}`) }
+  const warned = []
   const errorText = () => ajv.errorsText(validate.errors, { separator: '; ' })
 
   const examples = jsonFiles(EXAMPLES)
@@ -157,6 +275,10 @@ function main () {
     const issues = referenceIssues(doc)
     if (issues.length === 0) pass(`examples/${name}: ids unique, references resolve`)
     else fail(`examples/${name}: ${issues.map(i => i.detail).join('; ')}`)
+    const rings = ringIssues(doc)
+    if (rings.length === 0) pass(`examples/${name}: rings well formed`)
+    else fail(`examples/${name}: ${rings.map(i => i.detail).join('; ')}`)
+    for (const w of warnings(doc)) warned.push(`examples/${name}: ${w}`)
   }
 
   const manifest = readJson(join(CONFORMANCE, 'manifest.json'))
@@ -182,6 +304,8 @@ function main () {
   }
 
   console.log(`\n${passed} passed, ${failed} failed`)
+  console.log(`\nWarnings (not counted as passed or failed): ${warned.length}`)
+  for (const w of warned) console.log(`WARN  ${w}`)
   if (passed === 0) throw new DidNotRun('no checks ran')
   return failed === 0 ? 0 : 1
 }

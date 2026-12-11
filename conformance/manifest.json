@@ -1,13 +1,13 @@
 {
-  "description": "Expected results for each conformance file. 'schema' is what validation against the JSON Schema must give. 'reader' is what a reader must do (spec section 20.2). 'issue', where present, is the reference or identity problem scripts/validate.mjs must detect.",
+  "description": "Expected results for each conformance file. 'schema' is what validation against the JSON Schema must give. 'reader' is what a reader must do (spec section 20.2), and 'expect' says how, in brief. 'issue', where present, is the reference or identity problem scripts/validate.mjs must detect.",
   "cases": [
-    { "file": "reject-missing-version.json", "schema": "invalid", "reader": "reject" },
-    { "file": "repair-dangling-default-view.json", "schema": "valid", "reader": "repair", "issue": "dangling-reference" },
-    { "file": "repair-dangling-wall.json", "schema": "valid", "reader": "repair", "issue": "dangling-reference" },
-    { "file": "repair-duplicate-id.json", "schema": "valid", "reader": "repair", "issue": "duplicate-id" },
-    { "file": "repair-element-missing-property.json", "schema": "invalid", "reader": "repair" },
-    { "file": "repair-stair-from-not-landing.json", "schema": "valid", "reader": "repair", "issue": "bad-landing-reference" },
-    { "file": "repair-two-status-tags.json", "schema": "invalid", "reader": "repair" },
-    { "file": "repair-unknown-enum.json", "schema": "invalid", "reader": "repair" }
+    { "file": "reject-missing-version.json", "schema": "invalid", "reader": "reject", "expect": "Reject the file." },
+    { "file": "repair-dangling-default-view.json", "schema": "valid", "reader": "repair", "issue": "dangling-reference", "expect": "Treat defaultView as absent: show everything, nothing locked." },
+    { "file": "repair-dangling-wall.json", "schema": "valid", "reader": "repair", "issue": "dangling-reference", "expect": "Drop door-2; keep the rest." },
+    { "file": "repair-duplicate-id.json", "schema": "valid", "reader": "repair", "issue": "duplicate-id", "expect": "Keep the first wall as w1, give the second a new id; window-1 resolves to the first." },
+    { "file": "repair-element-missing-property.json", "schema": "invalid", "reader": "repair", "expect": "Drop w2; keep w1." },
+    { "file": "repair-stair-from-not-landing.json", "schema": "valid", "reader": "repair", "issue": "bad-landing-reference", "expect": "Treat stair-left.from as absent, so it starts on the first level." },
+    { "file": "repair-two-status-tags.json", "schema": "invalid", "reader": "repair", "expect": "Keep status:existing; ignore status:demolish." },
+    { "file": "repair-unknown-enum.json", "schema": "invalid", "reader": "repair", "expect": "Keep door-1 with a closed leaf and no movement symbol (not a swing door); read item-1 as type other." }
   ]
 }

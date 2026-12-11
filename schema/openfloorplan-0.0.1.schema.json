@@ -190,7 +190,7 @@
               "radiusY": { "$ref": "#/$defs/positiveLength" },
               "rotation": { "$ref": "#/$defs/angle" },
               "startAngle": { "$ref": "#/$defs/angle" },
-              "sweep": { "type": "number", "minimum": -360, "maximum": 360 }
+              "sweep": { "type": "number", "minimum": -360, "maximum": 360, "not": { "const": 0 } }
             },
             "dependentRequired": { "startAngle": ["sweep"], "sweep": ["startAngle"] }
           }
@@ -233,7 +233,10 @@
           },
           "oneOf": [
             { "required": ["position"], "not": { "required": ["attachment"] } },
-            { "required": ["attachment"], "not": { "required": ["position"] } }
+            {
+              "required": ["attachment"],
+              "not": { "anyOf": [{ "required": ["position"] }, { "required": ["level"] }] }
+            }
           ]
         }
       ]
@@ -259,7 +262,7 @@
             { "required": ["from", "to"], "not": { "required": ["of"] } },
             {
               "required": ["of"],
-              "not": { "anyOf": [{ "required": ["from"] }, { "required": ["to"] }] }
+              "not": { "anyOf": [{ "required": ["from"] }, { "required": ["to"] }, { "required": ["level"] }] }
             }
           ]
         }
@@ -371,6 +374,7 @@
         {
           "if": { "properties": { "kind": { "const": "window" } } },
           "then": {
+            "not": { "required": ["leafConstruction"] },
             "properties": {
               "operation": {
                 "enum": ["fixed", "sideHung", "topHung", "bottomHung", "tiltAndTurn", "pivot",
@@ -383,7 +387,12 @@
           "if": { "properties": { "kind": { "const": "doorway" } } },
           "then": {
             "not": {
-              "anyOf": [{ "required": ["operation"] }, { "required": ["leafConstruction"] }]
+              "anyOf": [
+                { "required": ["operation"] }, { "required": ["leaves"] }, { "required": ["glazed"] },
+                { "required": ["leafConstruction"] }, { "required": ["hingeEnd"] },
+                { "required": ["swingSide"] }, { "required": ["openAngle"] },
+                { "required": ["openFraction"] }
+              ]
             }
           }
         }
@@ -441,7 +450,9 @@
             "properties": {
               "turn": { "enum": ["none", "left", "right"], "default": "none" },
               "length": { "$ref": "#/$defs/positiveLength" }
-            }
+            },
+            "if": { "properties": { "turn": { "const": "none" } } },
+            "then": { "required": ["length"] }
           }
         },
         {
@@ -527,8 +538,8 @@
                        "filingCabinet", "floorLamp", "fridge", "fridgeFreezer", "gardenTable",
                        "kingBed", "kitchenCabinet", "kitchenIsland", "kitchenSink", "mirror",
                        "oven", "ottoman", "picture", "plant", "radiator", "rangeCooker", "rug",
-                       "shelves", "shower", "showerTray", "sideTable", "sideboard", "singleBed",
-                       "sofa", "stovetop", "toilet", "tumbleDryer", "tv", "tvStand", "tvUnit",
+                       "shelves", "shower", "showerTray", "shrub", "sideTable", "sideboard", "singleBed",
+                       "sofa", "stovetop", "toilet", "tree", "tumbleDryer", "tv", "tvStand", "tvUnit",
                        "twoSeatSofa", "uprightPiano", "wallCabinet", "wallShelf", "wardrobe",
                        "washingMachine", "other"]
             },
@@ -557,6 +568,7 @@
     },
     "tags": {
       "type": "array",
+      "uniqueItems": true,
       "items": {
         "type": "string",
         "if": { "pattern": "^status:" },
@@ -565,7 +577,7 @@
       "contains": { "type": "string", "pattern": "^status:" },
       "minContains": 0,
       "maxContains": 1,
-      "description": "Free tag names, plus reserved namespace:value tags (spec section 6.1). At most one value per reserved namespace."
+      "description": "Free tag names, plus reserved namespace:value tags (spec section 6.1). At most one value per reserved namespace. Tags are case-sensitive, and an element lists each tag once."
     },
     "viewRule": {
       "type": "object",
@@ -588,7 +600,7 @@
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string" },
         "rules": { "type": "array", "items": { "$ref": "#/$defs/viewRule" } },
-        "bounds": { "$ref": "#/$defs/polygon" },
+        "bounds": { "$ref": "#/$defs/ring" },
         "origin": { "$ref": "#/$defs/point" },
         "extensions": { "$ref": "#/$defs/extensions" }
       }
@@ -600,7 +612,8 @@
           "required": ["position", "size"],
           "properties": {
             "position": { "$ref": "#/$defs/point" },
-            "size": { "$ref": "#/$defs/positiveLength" }
+            "size": { "$ref": "#/$defs/positiveLength" },
+            "symbol": { "enum": ["rose", "arrow"], "default": "rose" }
           }
         }
       ]

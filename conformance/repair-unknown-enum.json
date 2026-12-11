@@ -6,5 +6,9 @@
   "openings": [
     { "id": "door-1", "wall": "w1", "kind": "door", "position": 2.0, "width": 2.0,
       "operation": "telescopicSliding" }
+  ],
+  "items": [
+    { "id": "item-1", "type": "hotTub", "name": "Hot tub", "position": [2, 1.5],
+      "width": 2.0, "depth": 2.0 }
   ]
 }

@@ -16,7 +16,7 @@ lists in its output, what it changed.
 | `repair-element-missing-property.json` | Wall `w2` has no `end`. | invalid | Drop `w2`, keep `w1`, and report it. |
 | `repair-stair-from-not-landing.json` | `stair-left` starts on segment 0 of `stair-main`, which is a flight, not a landing. | valid | Treat `stair-left`'s `from` as absent (so it starts on the first level), and report it. |
 | `repair-two-status-tags.json` | Wall `w1` has two tags in the reserved `status` namespace. | invalid | Keep `status:existing`, ignore `status:demolish`, and report it. |
-| `repair-unknown-enum.json` | `door-1` has `operation: "telescopicSliding"`, which this version does not define (a later version might). | invalid | Keep the door, treat `operation` as absent (so a swing door), and report it. |
+| `repair-unknown-enum.json` | `door-1` has `operation: "telescopicSliding"`, and `item-1` has `type: "hotTub"`, neither of which this version defines (a later version might). | invalid | Keep the door, drawn with a closed leaf and no movement symbol (not as a swing door, the default operation); keep the item, read as type `other` (a rectangle labelled "Hot tub"); and report both. |
 
 Four of the cases are schema-valid. A schema checks the shape of each object,
 not whether references between them resolve, so a reader cannot rely on
