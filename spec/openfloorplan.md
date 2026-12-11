@@ -966,9 +966,11 @@ level's floor, at which its plan is drawn as if sliced through.
   footprint. This applies to the cut-plane rule too: a wall that crosses the
   cut plane but lies outside the footprint is not shown.
 
-> **Open (footprint clipping):** this draft does not say whether a wall that
-> lies partly inside and partly outside a footprint is clipped at the
-> footprint's edge, shown whole, or left out.
+A footprint does not clip geometry. An element is shown whole on the level's
+plan if any part of its reference line (walls and separators) or its position
+(other elements) lies within or on the footprint, and is left out otherwise.
+Openings and hosted items follow their wall. So an external wall traced on its
+interior face, with its thickness outside the floor edge, is drawn whole.
 
 A wall from another level is drawn at its own coordinates, which are the same
 on every level (section 13.2), placed on the drawing with the offset of the
@@ -1106,10 +1108,25 @@ Each connection is an object:
 A connection SHOULD be stated on one of the two walls only. A reader MUST
 treat it as applying to both.
 
-> **Open (wall joins):** this draft does not yet define how the faces of
-> walls are joined geometrically at a corner or a T-junction (for example
-> mitred, or one wall running past the other), and so where a face's ends lie,
-> which affects `"left"` and `"right"` dimensions (section 9).
+Readers MUST join wall faces as follows:
+
+- **Corner** (a connection with `toEnd`): the faces are mitred. Each face of
+  one wall is extended or trimmed until it meets the matching face of the
+  other.
+- **T-junction** (a connection without `toEnd`): the joining wall's faces are
+  extended or trimmed to the near face of the wall it meets, which is left
+  unchanged.
+- **Three or more walls at one point:** taken in order of angle around the
+  point, each pair of neighbouring walls is mitred, as at a corner.
+- **Collinear walls** meeting end to end: the faces meet at the shared end; if
+  the widths differ, the face steps there.
+- **No connection:** walls that touch or cross without a connection are not
+  joined; each is drawn as if free.
+
+A reader MAY bevel a mitre that would extend more than ten times the thicker
+wall's thickness beyond the shared point. A face's ends are the ends of the
+joined face, so a dimension `of` a wall with `edge: "left"` or `"right"`
+measures the joined face (section 9).
 
 ```json
 { "id": "w2", "start": [4, 0], "end": [4, 3], "leftWidth": 0, "rightWidth": 0.3,
@@ -1187,8 +1204,8 @@ at the centre of the head.
 | `leafConstruction` | string | `"solid"` for doors, `"open"` for gates | `"solid"` or `"open"` (bars or railings you can see through), so a gate in railings draws as railings. Doors and gates only: a window MUST NOT carry it. |
 | `hingeEnd` | string | `"start"` | Which jamb the leaf is hinged on, slides towards, or folds towards when opening: the jamb nearer the wall's `start`, or the jamb nearer its `end`. |
 | `swingSide` | string | `"left"` | Which side of the wall the leaf opens into (swing, folding), or is on (sliding, pocket, vertical sliding). For a window, the side it opens towards. |
-| `openAngle` | number | 0 | For `"swing"`: how far the leaf is open, in degrees from closed. |
-| `openFraction` | number | 0 | For every other operation: how far open, from 0 (closed) to 1 (fully open). |
+| `openAngle` | number | 90 | For `"swing"` and `"doubleActing"`: how far the leaf is open, in degrees from closed. Drawn in 2D as well as 3D. |
+| `openFraction` | number | 1 | For every other operation: how far open, from 0 (closed) to 1 (fully open). Drawn in 2D as well as 3D. |
 
 **Window panes.** A window is divided across its width into `leaves`
 panes of equal width, separated by mullions or uprights. Its `operation`
@@ -1207,9 +1224,11 @@ the opening, not an end of the wall: for a door in the middle of a wall,
 wall's reference line from `start` to `end`. For a double swing door,
 `hingeEnd` is ignored.
 
-> **Open (door symbol):** this draft does not yet say how the 2D symbol of a
-> swing door relates to `openAngle`: whether the leaf is drawn at `openAngle`,
-> or always drawn open with its swing arc, whatever `openAngle` says.
+In 2D, the leaf is drawn where it is: a swing leaf at `openAngle`, with its
+swing arc from the closed position to that angle; a leaf with any other
+operation at `openFraction`. A tool lets people reduce clutter where many
+doors are close together by changing these values. The defaults, 90° and 1,
+give the conventional open symbol.
 
 Door and gate operations (default `"swing"`):
 
@@ -1279,10 +1298,14 @@ separators around a point inside it.
 The room's outline follows the faces of the walls around it (the inner faces,
 as seen from the room) and the lines of separators.
 
-> **Open (room finding):** this draft does not yet define how a room's outline
-> is found: which walls and separators count as enclosing it, what gap
-> between them is tolerated, how walls standing free inside a room are
-> treated, and when a reader falls back to `derived.polygon`.
+A room's outline is the smallest region around its `point` bounded by the
+walls and separators shown on its level's plan (section 13.4), including
+taller walls from lower levels. Open walls count. View visibility does not
+matter (section 6.2). The boundary follows the joined wall faces (section
+14.5). Readers MUST treat a wall end that lies within 0.005 m of another wall's
+face or end as touching it. Walls standing free inside the region, touching
+none of its boundary, make holes in it. If the point is not enclosed, a reader
+uses `derived.polygon` if present, and reports the room as not enclosed.
 
 Derived keys: `polygon` (the outline, a polygon) and `area` (its area, in
 square metres, measured to the wall faces). Areas can be measured in several
@@ -1540,9 +1563,10 @@ Material names:
 `metal`, `other`.
 
 The spec says what each material name means, not how it looks. Each reader
-supplies its own appearance for each name. A finish's `color` **tints** that
-appearance: it multiplies it, as glTF's base colour factor multiplies a
-texture. So white (`#ffffff`) leaves the reader's appearance unchanged. A
+supplies its own appearance for each name. A finish's `color` **replaces** that
+appearance's base colour and keeps its pattern: the material's texture is drawn
+in the given colour, keeping its light and shade. So white brick reads as
+painted brick. A
 finish with a colour and no material is a plain surface of that colour. A
 reader that does not know a name treats it as `other`, using the colour if
 there is one (section 20.2).
@@ -1605,7 +1629,7 @@ A reader SHOULD repair, and MUST report, at least these:
 | Any other dangling reference | Treat the reference as absent. |
 | An opening whose head (`sillHeight` plus `height`) is above its wall's top | Lower its head to the wall's top, keeping its sill. If its sill is at or above the wall's top, drop it. |
 | An opening wider than its wall, or overlapping another opening in the same wall | Draw it as given. |
-| A room whose point is not enclosed | Keep the room; treat its outline and area as unknown. |
+| A room whose point is not enclosed | Keep the room; use `derived.polygon` and `derived.area` if present, otherwise treat its outline and area as unknown; report it. |
 
 **Invalid sub-objects.** A sub-object is invalid if it is missing a required
 property, or has a required property of the wrong type or with an unknown
@@ -1716,8 +1740,12 @@ A 3D reader builds a simple 3D view. It MUST:
 - apply the visibility rules of the view it shows (section 6.2), starting
   with the default view.
 
-> **Open (floor slabs):** this draft does not yet say how far a level's floor
-> extends in 3D where the level has no `footprint`, nor how thick a floor is.
+A level's floor is a slab whose top is at the level's elevation. It extends
+over the level's `footprint` if it has one, and otherwise over the outlines
+of its rooms and areas. Its thickness is the gap between the level below's
+ceiling (that level's elevation plus its height) and this level's elevation,
+where that gap is positive; for the lowest level, or where the gap is not
+positive, it is 0.15 m. Floor openings are cut through it.
 
 ### 21.3 Writer
 

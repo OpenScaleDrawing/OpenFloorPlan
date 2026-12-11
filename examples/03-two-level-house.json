@@ -42,7 +42,7 @@
   "openings": [
     { "id": "g-front-door", "wall": "g-w1", "kind": "door", "anchor": "start", "position": 2.5,
       "width": 1.0, "height": 2.1, "operation": "swing", "glazed": true,
-      "hingeEnd": "end", "swingSide": "left", "openAngle": 0,
+      "hingeEnd": "end", "swingSide": "left",
       "finish": { "material": "wood", "color": "#3b4a5a" } },
     { "id": "g-arch", "wall": "g-w2", "kind": "doorway", "anchor": "start", "position": 2.0,
       "width": 1.0, "height": 2.3, "shape": "arched", "archRise": 0.5 },

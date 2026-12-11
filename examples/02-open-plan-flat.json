@@ -36,7 +36,7 @@
   ],
   "openings": [
     { "id": "door-entry", "wall": "w1", "kind": "door", "anchor": "end", "position": 1.0,
-      "width": 0.9, "operation": "swing", "hingeEnd": "end", "swingSide": "left", "openAngle": 0 },
+      "width": 0.9, "operation": "swing", "hingeEnd": "end", "swingSide": "left" },
     { "id": "window-living", "wall": "w3", "kind": "window", "anchor": "start", "position": 1.6,
       "width": 1.8, "sillHeight": 0.6, "height": 1.5, "operation": "fixed" },
     { "id": "window-kitchen", "wall": "w4", "kind": "window", "anchor": "start", "position": 2.0,

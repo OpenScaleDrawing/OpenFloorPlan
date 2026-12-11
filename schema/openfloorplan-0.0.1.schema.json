@@ -353,8 +353,8 @@
             "leafConstruction": { "enum": ["solid", "open"] },
             "hingeEnd": { "$ref": "#/$defs/wallEnd" },
             "swingSide": { "$ref": "#/$defs/side" },
-            "openAngle": { "type": "number", "minimum": 0, "maximum": 360 },
-            "openFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+            "openAngle": { "type": "number", "minimum": 0, "maximum": 360, "default": 90 },
+            "openFraction": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
             "finish": { "$ref": "#/$defs/finish" },
             "revealFinish": { "$ref": "#/$defs/finish" },
             "inheritTags": { "type": "boolean", "default": true }
