@@ -1483,8 +1483,12 @@ A turn starts from an **entry edge**: the top edge of the segment before it,
 or, for a turn that is the first segment, the staircase's bottom edge (centred
 on `start`, across `direction`, as wide as the turn). The entry width is that
 edge's length. The turn's own width (its `width`, or the staircase's) is its
-**exit width**. Where `angle` is less than 90, the exit width MUST equal the
-entry width; a reader that finds them different uses the entry width.
+**exit width**. The exit width MUST lie between the entry width × cos(`angle`)
+and the entry width ÷ cos(`angle`), inclusive; outside that range the outline
+below would cross itself. At 45 degrees, for example, a turn entered at 0.9 m
+may leave at any width from 0.64 m to 1.27 m, and at 90 degrees any widths are
+allowed. A reader that finds an exit width outside the range uses the nearer
+limit instead.
 
 The turn's **inner corner** is the end of the entry edge on the side the stair
 turns towards. Its **exit edge** starts at the inner corner, runs towards the outer
