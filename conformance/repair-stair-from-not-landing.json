@@ -1,0 +1,17 @@
+{
+  "openfloorplan": "0.0.1",
+  "levels": [
+    { "id": "ground", "elevation": 0 },
+    { "id": "first", "elevation": 2.7 }
+  ],
+  "stairs": [
+    { "id": "stair-main", "from": "ground", "start": [2.5, 0.2], "direction": 0, "width": 1.2,
+      "segments": [
+        { "type": "flight", "risers": 8, "length": 2.0 },
+        { "type": "landing", "length": 1.2 }
+      ] },
+    { "id": "stair-left", "from": { "stair": "stair-main", "segment": 0 }, "to": "first",
+      "start": [1.9, 2.8], "direction": 270, "width": 1.0,
+      "segments": [{ "type": "flight", "risers": 8, "length": 2.0 }] }
+  ]
+}
