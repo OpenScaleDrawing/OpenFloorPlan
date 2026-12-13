@@ -68,11 +68,11 @@ reader can build a simple 3D view, but it is not a general 3D model format.
 
 ### 1.1 Open questions in this draft
 
-Some parts of this draft are proposals that have not been confirmed. Each is
-marked with a callout in this form:
+A draft may contain proposals that have not been confirmed. Any such
+proposal is marked with a callout in this form:
 
 > **Open (D00):** what is undecided, and what would change.
-//!! 2 open items.  Will we eliminate this when there are none left?  Or re-phrase this to be compatible with there being zero such items?
+//** Reworded so it reads correctly with any number of callouts, including none. Proposed: delete section 1.1 from a released version, which has no open questions.
 
 The number refers to the project's decision list. A callout that names a
 topic instead of a number marks a gap found in testing that has not yet been
@@ -140,8 +140,13 @@ character in its place rather than drop the text.
 
 The canonical form is this plain JSON file. Assets such as images MAY be
 referenced by URL, or carried in a package (section 3.5).
-//!! Is it wise to have a filename convention?  *.ofp.json?
-//!! What about packages?  *.ofp.zip?
+
+**File names.** A file SHOULD be named with the extension `.ofp.json`, and a
+package (section 3.5) with `.ofp.zip`, so that both still open in ordinary
+JSON and ZIP tools. A reader MUST NOT rely on the extension: a file is
+recognised by its `openfloorplan` property (section 3.2), and a package by the
+`plan.json` at its root.
+//** Applied: `.ofp.json` and `.ofp.zip`, as SHOULD. The extension is never what identifies a file.
 
 ### 3.2 Top-level properties
 
@@ -248,7 +253,12 @@ lengths to 0.0001 m (0.1 mm) and angles to 0.001 degrees, so that files do not
 carry floating-point noise such as `2.9999999` or `3.0000001`. The schema does
 not enforce this, because a decimal `multipleOf` check suffers the same
 floating-point problem; a validator MAY warn about it.
-//!! What implications for imperial & fractional inches/precision?
+
+This rounding loses nothing for imperial plans. Coordinates are absolute, not
+built up from earlier lengths, so rounding errors do not add up, and a length
+measured between two rounded points still shows back exactly in fractions of
+an inch down to 1/64 inch.
+//** Applied: none in practice. Rounding to 0.1 mm moves a point by at most 0.05 mm, so a length between two points is off by at most 0.1 mm, under half of 1/64 inch (0.2 mm). Added a paragraph saying so.
 
 ### 4.2 Coordinates
 
@@ -301,7 +311,13 @@ of rings. Holes MUST lie inside the outer ring and MUST NOT overlap each other.
 { "outer": [[0, 0], [4, 0], [4, 3], [0, 3]],
   "holes": [[[1, 1], [2, 1], [2, 2], [1, 2]]] }
 ```
-//!! What about curved edges on rings?  For e.g. when we have curved walls in rooms - acknowledge this is not in v0.1, but this needs to be extensible to cover that?
+
+**Curved edges.** In this version every edge of a ring is straight. A later
+version will allow curved edges, for example for a room bounded by a curved
+wall, by letting a ring's points be curve points (section 7.2) as well as
+plain points. Polygons, rooms, areas, footprints and floor openings will then
+all have curved outlines in the same way, holes included.
+//** Applied: one ring model is the planned way to add curves, so closed curved shapes get holes and rooms get curved edges by the same means. Stated here and in section 22; straight edges only in this version.
 
 
 ## 5. Common element properties
@@ -327,9 +343,15 @@ Openings and hosted items may also carry `inheritTags` (section 6.1).
 
 ### 5.1 Identifiers
 
-An `id` is a non-empty string. It MUST be unique among all elements, levels
-and views in the file. It is otherwise unconstrained: it may contain spaces
-and any characters. //!! Why permit spaces in ids?  Seems like a recipe for problems.  Likewise characters like " and / ???  Is there a standard restricted char set that we could use, e.g. a-z, A-Z, - and digits?  "Name" should be more flexible, full UTF-8, but not sure IDs need to be?
+An `id` is a non-empty string of the characters `A`–`Z`, `a`–`z`, `0`–`9`,
+`_`, `$`, `-` and `.`. Ids are case-sensitive. An `id` MUST be unique among all
+elements, levels and views in the file.
+
+The characters allowed cover UUIDs and IFC GlobalIds, so ids from those
+sources carry over unchanged. A converter from a format whose ids use other
+characters replaces them, and MAY keep the original id in its extension
+(section 12).
+//** Applied: `A–Z a–z 0–9 _ $ - .`, as agreed in chat. Schema pattern added; a repair rule for other characters added to section 20.2.
 
 Identifiers are keys for machines: other elements refer to them, and tools
 often use them in URLs or selectors. Text meant for people goes in `name`,
@@ -374,7 +396,16 @@ For example, a `dashed` line with `width` 0.01 has dashes 0.04 m long and gaps
 0.03 m long.
 
 Richer styling (hatching, fonts, opacity) belongs in a tool's own extension.
-//!! typically styling won't apply to many items, e.g furniture items, symbols?  Worth clarifying that?
+
+What `style` sets depends on the element:
+
+| Element | What `style` sets |
+|---|---|
+| Shapes | The outline (`stroke`, `width`, `dash`), and for a closed shape the `fill` (section 7). |
+| Labels | The text colour, `fill` (section 8). Other properties have no effect. |
+| Images | Nothing. |
+| Every other element | A hint for the symbol the reader draws for it, such as a wall, an item or a compass rose: `stroke`, `width` and `dash` for its lines, and `fill` for its filled parts, if it has any. A reader MAY ignore it. |
+//** Applied: a table of what `style` does per element. For items and other symbols it is only a hint.
 
 ### 5.3 Confidence
 
@@ -447,8 +478,8 @@ element MUST NOT list the same tag twice.
 **Reserved namespaces.** A tag of the form `namespace:value`, where
 `namespace` is a reserved namespace, has a meaning defined by this
 specification. An element has **at most one value in each reserved
-namespace**. This version reserves one namespace, `status`. Later versions may
-reserve more.
+namespace**. This version reserves two namespaces, `status` and `layer`.
+Later versions may reserve more.
 
 **Construction status.** The `status:` tags mark an element in a renovation
 plan:
@@ -458,23 +489,26 @@ plan:
 | `status:existing` | Exists and is kept. |
 | `status:new` | To be built or installed. |
 | `status:demolish` | Exists and is to be removed. |
+| `status:temporary` | Exists only for a time, such as temporary support during building work. |
 
-An element with no `status:` tag has no stated status. A converter maps
-`status:` tags to the status conventions of the target format, such as DXF
-layer naming conventions and IFC's element status. Renderers MAY style
-elements by status, for example existing in grey, new solid, and demolition
-dashed. A converter MUST NOT infer status from colour.
-
-> **Open (D59):** the status values are to be checked against IFC's element
-> status list before 0.1.
-//!! Please check
+These are IFC's element status values NEW, EXISTING, DEMOLISH and TEMPORARY.
+An element with no `status:` tag has no stated status, which is what IFC's
+NOTKNOWN and UNSET mean; IFC's OTHER also has no `status:` equivalent. A
+converter maps `status:` tags to the status conventions of the target format,
+such as IFC's element status. Renderers MAY style elements by status, for
+example existing in grey, new solid, and demolition dashed. A converter MUST
+NOT infer status from colour.
+//** Applied (D59 closed): checked against the IFC 4.3 list you pasted. Added `status:temporary`; NOTKNOWN, UNSET and OTHER map to no tag. Callout removed.
 
 **Inheritance.** An opening, and an item hosted on a wall, inherit the tags
 of their host wall by default. The element's own tags are added to the
-inherited ones, except that an element's own value in a reserved namespace
-**replaces** the inherited value in that namespace. For example, a door with
-`status:new` in a wall tagged `status:existing` has status `new`, and keeps the
-wall's other tags.  //!! I don't understand this: any tag that clashes with an inherited tag should override it?  I don't see anything special about the reserved namespace in this regard?
+inherited ones. Free tags never conflict: a door tagged `Phase 2` in a wall
+tagged `Phase 1` has both tags. A reserved namespace is different, because an
+element has only one value in it. So where an element has its own value in a
+reserved namespace, that value **replaces** the inherited one. For example, a
+door with `status:new` in a wall tagged `status:existing` has status `new`,
+and keeps the wall's other tags.
+//** Rewritten to explain why reserved namespaces are special: they are the only tags that can conflict, because an element holds one value in each. Free tags simply add up.
 
 `inheritTags: false` on an opening or hosted item turns inheritance off: the
 element has only its own tags. Default `true`.
@@ -482,11 +516,21 @@ element has only its own tags. Default `true`.
 An element's **effective tags** are its own tags together with any it
 inherits. Views (section 6.2) select by effective tags.
 
-**DXF.** A DXF layer imports as a tag. On DXF export, a converter chooses one
-tag per element to use as its DXF layer, for example the first tag, or a tag
-the person picks.
-//!! Heading should be "DXF layers"?  It's about the specific aspect of DXF functionality, not DXF in general?
-//!! I don't understand how this tag picking mechanism works, or what the "first tag" means for an item that inherits tags?
+**Layers.** A `layer:` tag puts an element on a named layer, as CAD and
+drawing tools use layers: `layer:Electrical` puts it on the layer
+`Electrical`. The layer's name is everything after `layer:`, and MUST NOT be
+empty. An element is on at most one layer. An opening or hosted item is on its
+wall's layer unless it names its own (inheritance, above). An element with no
+`layer:` tag is on no layer. Layers are tags like any other: views select by
+them (section 6.2), and they have no effect on drawing order.
+
+**DXF layers.** A DXF layer imports as a `layer:` tag, so the layer
+`Electrical` becomes `layer:Electrical`. On DXF export, an element's layer is
+its DXF layer, and an element on no layer goes on DXF's layer `0`. DXF does not
+allow these characters in layer names: `<` `>` `/` `\` `"` `:` `;` `?` `*` `|`
+`,` `=` and the backquote. Writers SHOULD use layer names without them, and a
+DXF exporter replaces each one with `_`.
+//** Applied: `layer` is now a reserved namespace, as agreed in chat, so a DXF layer round-trips without loss and every exporter makes the same choice. Heading renamed. The character list is from ezdxf's notes on DXF symbol table names.
 
 
 ### 6.2 Views
@@ -586,8 +630,15 @@ In 2D, elements are drawn in this order, later elements on top:
    bars; labels. Where a category holds more than one list, the lists are
    drawn in the order named: areas before rooms; walls, then separators, then
    openings; compasses before scale bars.
-3. Where both are equal, earlier in its list first. //!! I don't know that I like this order-dependence.  I'd rather fall back to ordering by id, which is also stable (arguably more stable).  In fact I think order-indepdenence is a good target for the file format to aim to achieve?
-//!! Is there any kind of size/area-based ordering by default?
+3. Where both are equal, larger plan area first, so smaller elements are drawn
+   on top of larger ones. An item's plan area is its `width` × `depth`; a
+   closed shape's or an area's is the area it encloses; every other element's
+   is 0.
+4. Where all of these are equal, by `id`, comparing character codes.
+
+The order in which elements appear in their lists never affects drawing
+order, so a writer may list elements in any order.
+//** Applied: tie-break by plan area, then id. List order no longer matters anywhere in drawing.
 
 A shape counts as having a fill only if it is closed (a polygon, a whole
 ellipse or a closed curve) and has a `style.fill`. Open shapes (polylines,
@@ -595,12 +646,24 @@ open curves and open arcs, section 7.1) are never filled, so they count as
 shapes without a fill even if they carry a `style.fill`.
 
 `order` is for exceptions, for example a filled shape that must be drawn over
-the walls. Most layering needs no `order`: a rug listed before the table on it
-is already drawn underneath, by step 3. A negative `order` on a rug would draw
+the walls. Most layering needs no `order`: a rug is larger than the table
+standing on it, so it is drawn underneath by step 3, whichever was added
+first. The exception is a rug smaller than the furniture on it, such as a rug
+partly under a bed, which needs `order`. A negative `order` on a rug would draw
 it below the room's floor fill too, hiding it. Writers SHOULD write plain
 numbers and SHOULD NOT write `order` where the default gives the right result.
-//!! I'd like to explore the rug/table example more.  Why do we think the rug will appear before the table in the file?  What if an editor wants to add a rug beneath a table after the table is already added.
-//!! Is "height" ever a factor in ordering?  People might expect that.
+
+Height is not used. An item's top (`elevation` + `height`) would be the
+natural key, since a plan shows what is highest on top, but `height` is
+optional and a reader chooses one where it is absent, so the order would
+differ between readers.
+
+> **Open (drawing order):** `order` is compared before category, so a bed given
+> `order: 1` to draw it over a smaller rug is also drawn over every dimension
+> and label. Comparing `order` only within a category would avoid this, but
+> `order` could then no longer move an element into another category's place,
+> as a filled shape drawn over the walls needs.
+//** Applied: plan area makes the rug and table work whichever was added first. Height is explained as a non-key because it is optional. Writing the rug-under-bed case exposed a new question, raised in the callout above: which of the two uses of `order` matters more?
 
 Tags and views have no effect on drawing order.
 
@@ -620,7 +683,10 @@ Every shape has a `kind`. The kinds are:
 | `polygon` | `outer`, optional `holes` (section 4.4) | A closed outline, optionally with holes. |
 | `ellipse` | `center`: point; `radiusX`, `radiusY`: numbers; optional `rotation`; optional `startAngle` and `sweep` | An ellipse, or an arc of one (section 7.1). A circle has equal radii. `radiusX` runs along the x axis before rotation. |
 | `curve` | `points`: at least 2 curve points; optional `closed` (default `false`) | A smooth curve (section 7.2). |
-//!! seems like shapes bounded by smooth curves can't have holes in them?  This seems not very extensible for future requirements like curved walls?
+
+A closed curve has no holes in this version. Curved rings (section 4.4) will
+let a later version draw a polygon with curved edges and holes.
+//** Applied: see the curved-edges paragraph in section 4.4. A polygon whose rings have curve points will cover this, and the `curve` kind stays for open and simple closed curves.
 
 A shape's outline is drawn with its `style.stroke`. A closed shape (polygon,
 whole ellipse, closed curve) is filled with `style.fill` if present. An open
@@ -682,13 +748,18 @@ A label is text placed on the drawing.
 | `position` | point | see below | The centre of the text block's bounding box. |
 | `rotation` | number | no | Angle (section 4.3). Default 0, reading left to right. |
 | `attachment` | object | see below | What the label moves with (section 8.1). |
-//!! Do we need alignment: left-aligned vs centered (right-aligned also, though that's probably rarer)?
 
 A label MUST have exactly one of `position` and `attachment`.
 
-Text with line breaks is drawn as lines stacked top to bottom, each line
-centred, at a line spacing the reader chooses. The block of lines as a whole
-is centred on the label's position, and rotates about it.
+Text with line breaks is drawn as lines stacked top to bottom, at a line
+spacing the reader chooses. The block of lines as a whole is centred on the
+label's position, and rotates about it. Within the block, each line is aligned
+to the start of its paragraph: to the left for a left-to-right script such as
+English, to the right for a right-to-left script such as Arabic or Hebrew. A
+paragraph's direction is set by its first strong character, as rules P2 and P3
+of the Unicode Bidirectional Algorithm (UAX #9) define, and as HTML's
+`dir="auto"` does.
+//** Applied, as agreed in chat: the block is centred on its position, and lines are start-aligned, with direction from the first strong character. An `align` property is a 0.2 candidate (added to section 22).
 
 A label's colour is `style.fill`. A label with no `style.fill` is drawn in
 the reader's default text colour, normally black; it is never invisible.
@@ -809,7 +880,7 @@ private; see section 3.5.
 
 ## 11. Compasses and scale bars
 
-//!! Should these be a part of a view, rather than the drawing??
+//** No change proposed. North is already a property of the drawing (`metadata.northAngle`), so a compass rose holds only a position and a size. As an element it can be tagged, and a view can hide it or show it.
 
 *Drawing layer.*
 
@@ -835,7 +906,7 @@ o'clock, and SHOULD indicate that north is unknown.
 ```json
 { "id": "compass-1", "position": [7.5, 2.5], "size": 0.8 }
 ```
-//!! When we migrate from SD, there might be 2 x compass roses with different directions on a single drawing.  I guess that's just a problem an SD converter will have to handle (pick one, and flag a warnign about the other?)
+//** Agreed: the SimpleDraw converter keeps one direction as `northAngle`, converts both roses, and reports the disagreement (section 20.3). No spec change.
 
 ### 11.2 Scale bars
 
@@ -887,8 +958,13 @@ the namespace's owner defines.
 
 A level is one storey, or part of one: a ground floor, a mezzanine, a split
 level.
-//!! What happens with just 1 or 2 steps between rooms (or even a height difference of just 5cm or so?).  Does that have to be 2 levels?  Is that what a "split level" means...?  Is there any case for having 2 x floor heights within a single level?  Or is 2 levels with the same co-ordinates system and the same offset going to work just fine?
-//!! There is an assumption that all floors are level - i.e. there's no provision for a floor slope of a few cm?
+
+A level's floor is flat and at one height. Parts of a storey at different
+heights, such as the halves of a split level, are separate levels, which may
+share coordinates (section 13.2). A small change of floor height within a
+level, such as a step down into a sunken lounge, and a sloping floor are not in
+this version (section 22).
+//** Applied: stated that floors are flat and at one height, and that a split level is two levels. Deferred to section 22: a per-room floor offset for small steps (it fits rooms owning their ceilings, D30) and sloped floors (a named form, as for ceilings).
 
 | Property | Type | Default | Meaning |
 |---|---|---|---|
@@ -1366,8 +1442,10 @@ Derived key: `area`.
 
 ### 17.1 Staircases
 
-A staircase is one object, however many flights and turns it has.
-//!! That's not true for forked staircases, as we discussed in the last round?
+A staircase without branches is one object, however many flights and turns it
+has. A branching staircase is several staircases, the later ones starting on a
+landing of an earlier one (below).
+//** Applied: reworded. Branching stairs were already covered by several staircases joined at a landing; the opening sentence now says so.
 
 | Property | Type | Required | Meaning |
 |---|---|---|---|
@@ -1395,7 +1473,48 @@ file with no levels, or a short flight between two parts of one level.
 The total rise is shared equally between all risers. The height of a landing
 is the starting height plus the rise of all the risers before it.
 
-//!! I think this would be easier to understand ig it was presented *after* segment type "landing" is defined.
+**Segments.** Each segment has a `type`, and MAY have a `width`, in metres;
+a segment without one takes the staircase's `width`.
+
+| `type` | Properties | Meaning |
+|---|---|---|
+| `flight` | `risers` (integer, 1 or more); `length` (number) | A straight flight, `length` metres long on plan. |
+| `landing` | `turn`: `"none"` (default), `"left"` or `"right"`; `length` (number, required when `turn` is `"none"`); `angle` (number, for a turning landing) | A flat landing. A landing that does not turn MUST give its `length`. A turning landing turns the direction of travel by `angle` degrees (below). A half-turn is two turning landings in a row. |
+| `winder` | `turn`: `"left"` or `"right"`; `risers` (integer, 1 or more); `angle` (number) | A turn of `angle` degrees made with tapered steps, within the same outline as a turning landing. |
+
+**Turns.** `angle` is greater than 0 and at most 90, and defaults to 90. A
+turning landing or a winder joins the segment before it (the **incoming**
+segment) to the segment after it (the **outgoing** segment). Its outline on
+plan has four corners:
+
+- the two ends of the incoming segment's top edge. The end on the side the
+  stair turns towards is the **inner corner**;
+- the other end of the outgoing segment's bottom edge, which runs from the
+  inner corner, across the outgoing direction of travel;
+- the point where the incoming segment's outer side, extended forward, meets
+  the outgoing segment's outer side, extended back.
+
+At 90 degrees the outline is a rectangle: as wide as the incoming segment
+across the direction of travel, and as deep as the outgoing segment is wide.
+Where the two widths are equal, it is a square. A turn with no segment after
+it takes its outgoing width from its own `width`, or the staircase's.
+//** Applied: a turning landing is a rectangle whose sides are the incoming and outgoing widths, and `angle` (default 90, up to 90) covers 45-degree turns and imperfect real angles. One four-corner outline serves landings and winders at any angle, and reduces to the rectangle at 90 degrees.
+
+The handedness of the stair follows from its turns.
+
+On plan, a flight of n risers has n − 1 treads of equal depth along its
+`length`, and is drawn with n − 1 tread lines across it, one at the front edge
+of each tread. The first tread line is the flight's bottom edge; the last
+riser rises at the flight's top edge, to the next segment or the floor above.
+Where two consecutive segments run straight on with different widths, they are
+centred on a shared centreline. At a turn, the outline above places them.
+
+```json
+{ "id": "stair-1", "from": "ground", "to": "first",
+  "start": [0.45, 0.2], "direction": 0, "width": 0.9,
+  "segments": [ { "type": "flight", "risers": 14, "length": 3.25 } ] }
+```
+
 **Starting on a landing.** `from` may instead be an object naming a landing of
 another staircase:
 
@@ -1423,33 +1542,7 @@ loss.
 
 A staircase is on its `from` level (section 13.4); one that starts on a
 landing is on the level of the staircase that landing belongs to.
-
-**Segments.** Each segment has a `type`, and MAY have a `width`, in metres;
-a segment without one takes the staircase's `width`.
-
-| `type` | Properties | Meaning |
-|---|---|---|
-| `flight` | `risers` (integer, 1 or more); `length` (number) | A straight flight, `length` metres long on plan. |
-| `landing` | `turn`: `"none"` (default), `"left"` or `"right"`; `length` (number, required when `turn` is `"none"`) | A flat landing. A landing that does not turn MUST give its `length`. A turning landing is a square of side equal to its width and turns the direction of travel 90 degrees. A half-turn is two turning landings in a row. |
-//!! A turning landing might not be a perfect square if upper and lower staircase segments have different widths?
-| `winder` | `turn`: `"left"` or `"right"`; `risers` (integer, 1 or more) | A turn of 90 degrees made with tapered steps, within a square of side equal to its width. |
-//!! does it have to be 90 degrees?  Couldn't there be a requirement for e.g. 45 degrees?  Or a desire for e.g. 89 degrees to match reality where real-world angles are imperfect?
-
-
-The handedness of the stair follows from its turns.
-
-On plan, a flight of n risers has n − 1 treads of equal depth along its
-`length`, and is drawn with n − 1 tread lines across it, one at the front edge
-of each tread. The first tread line is the flight's bottom edge; the last
-riser rises at the flight's top edge, to the next segment or the floor above.
-Where two consecutive segments have different widths, they are centred on a
-shared centreline.
-
-```json
-{ "id": "stair-1", "from": "ground", "to": "first",
-  "start": [0.45, 0.2], "direction": 0, "width": 0.9,
-  "segments": [ { "type": "flight", "risers": 14, "length": 3.25 } ] }
-```
+//** Applied: moved after the segment table, so landings are defined before they are referred to.
 
 ### 17.2 Floor openings
 
@@ -1526,8 +1619,10 @@ line from its back to its front, through its centre, before rotation.
 
 `width` and `depth` are required even when an item has a `catalogId` that
 fixes its size. A reader that does not know the vendor's catalogue must still
-draw the item at the right size. A reader that does know it MAY use the
-catalogue's sizes.  //!! Should mismatches be flagged?  How?
+draw the item at the right size. The file's sizes are authoritative: a reader
+that knows the catalogue draws the item at the file's `width` and `depth`, and
+MAY tell the person where they differ from the catalogue's.
+//** Applied: the file's sizes win, and a tool that knows the catalogue MAY flag a difference. A validator cannot check this, since it does not know vendor catalogues.
 
 ### 18.3 Items hosted on walls
 
@@ -1644,6 +1739,7 @@ A reader SHOULD repair, and MUST report, at least these:
 | An optional property of the wrong type | Treat the property as absent. |
 | An invalid sub-object inside an element | Drop the sub-object on its own, where the element remains meaningful without it (below). |
 | A property with a value this version does not define | See "Unknown values" below. |
+| An `id` containing characters outside the allowed set (section 5.1) | Replace each such character with `_`, in the `id` and in every reference to it; then treat any resulting clash as a duplicate id. |
 | A ring whose last point repeats its first | Drop the repeated last point. |
 | Levels not listed in ascending order of elevation | Sort them by elevation, keeping list order between equal elevations (section 13.1). |
 | A tag in a reserved namespace with a value the reader does not know | Ignore the tag. |
@@ -1819,4 +1915,8 @@ Deferred to a later version, or left to extensions:
 - spiral staircases;
 - per-face reveal finishes;
 - a design brief (requirements rather than geometry);
-- trims: skirting, architraves, dado rails, picture rails and sills.
+- trims: skirting, architraves, dado rails, picture rails and sills;
+- curved edges in rings (section 4.4), and with them curved outlines with holes;
+- a change of floor height within a level, such as a sunken floor or a step
+  in one room, and sloping floors;
+- label alignment other than the default (section 8).

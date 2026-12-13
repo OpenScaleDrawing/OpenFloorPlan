@@ -1,0 +1,10 @@
+{
+  "openfloorplan": "0.0.1",
+  "walls": [
+    { "id": "south wall", "start": [0, 0], "end": [4, 0], "leftWidth": 0, "rightWidth": 0.3 }
+  ],
+  "openings": [
+    { "id": "door-1", "wall": "south wall", "kind": "door", "anchor": "start", "position": 0.6,
+      "width": 0.8, "height": 2.0 }
+  ]
+}

@@ -29,7 +29,7 @@
     "extensions": { "$ref": "#/$defs/extensions" }
   },
   "$defs": {
-    "id": { "type": "string", "minLength": 1 },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_$.-]+$" },
     "length": { "type": "number", "minimum": 0 },
     "positiveLength": { "type": "number", "exclusiveMinimum": 0 },
     "angle": {
@@ -449,7 +449,8 @@
           "then": {
             "properties": {
               "turn": { "enum": ["none", "left", "right"], "default": "none" },
-              "length": { "$ref": "#/$defs/positiveLength" }
+              "length": { "$ref": "#/$defs/positiveLength" },
+              "angle": { "type": "number", "exclusiveMinimum": 0, "maximum": 90, "default": 90 }
             },
             "if": { "properties": { "turn": { "const": "none" } } },
             "then": { "required": ["length"] }
@@ -461,7 +462,8 @@
             "required": ["turn", "risers"],
             "properties": {
               "turn": { "enum": ["left", "right"] },
-              "risers": { "type": "integer", "minimum": 1 }
+              "risers": { "type": "integer", "minimum": 1 },
+              "angle": { "type": "number", "exclusiveMinimum": 0, "maximum": 90, "default": 90 }
             }
           }
         }
@@ -571,12 +573,16 @@
       "uniqueItems": true,
       "items": {
         "type": "string",
-        "if": { "pattern": "^status:" },
-        "then": { "enum": ["status:existing", "status:new", "status:demolish"] }
+        "allOf": [
+          { "if": { "pattern": "^status:" },
+            "then": { "enum": ["status:existing", "status:new", "status:demolish", "status:temporary"] } },
+          { "if": { "pattern": "^layer:" }, "then": { "pattern": "^layer:.+" } }
+        ]
       },
-      "contains": { "type": "string", "pattern": "^status:" },
-      "minContains": 0,
-      "maxContains": 1,
+      "allOf": [
+        { "contains": { "type": "string", "pattern": "^status:" }, "minContains": 0, "maxContains": 1 },
+        { "contains": { "type": "string", "pattern": "^layer:" }, "minContains": 0, "maxContains": 1 }
+      ],
       "description": "Free tag names, plus reserved namespace:value tags (spec section 6.1). At most one value per reserved namespace. Tags are case-sensitive, and an element lists each tag once."
     },
     "viewRule": {
