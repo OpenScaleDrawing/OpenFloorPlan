@@ -72,6 +72,7 @@ Some parts of this draft are proposals that have not been confirmed. Each is
 marked with a callout in this form:
 
 > **Open (D00):** what is undecided, and what would change.
+//!! 2 open items.  Will we eliminate this when there are none left?  Or re-phrase this to be compatible with there being zero such items?
 
 The number refers to the project's decision list. A callout that names a
 topic instead of a number marks a gap found in testing that has not yet been
@@ -139,6 +140,8 @@ character in its place rather than drop the text.
 
 The canonical form is this plain JSON file. Assets such as images MAY be
 referenced by URL, or carried in a package (section 3.5).
+//!! Is it wise to have a filename convention?  *.ofp.json?
+//!! What about packages?  *.ofp.zip?
 
 ### 3.2 Top-level properties
 
@@ -245,6 +248,7 @@ lengths to 0.0001 m (0.1 mm) and angles to 0.001 degrees, so that files do not
 carry floating-point noise such as `2.9999999` or `3.0000001`. The schema does
 not enforce this, because a decimal `multipleOf` check suffers the same
 floating-point problem; a validator MAY warn about it.
+//!! What implications for imperial & fractional inches/precision?
 
 ### 4.2 Coordinates
 
@@ -297,6 +301,8 @@ of rings. Holes MUST lie inside the outer ring and MUST NOT overlap each other.
 { "outer": [[0, 0], [4, 0], [4, 3], [0, 3]],
   "holes": [[[1, 1], [2, 1], [2, 2], [1, 2]]] }
 ```
+//!! What about curved edges on rings?  For e.g. when we have curved walls in rooms - acknowledge this is not in v0.1, but this needs to be extensible to cover that?
+
 
 ## 5. Common element properties
 
@@ -323,7 +329,7 @@ Openings and hosted items may also carry `inheritTags` (section 6.1).
 
 An `id` is a non-empty string. It MUST be unique among all elements, levels
 and views in the file. It is otherwise unconstrained: it may contain spaces
-and any characters.
+and any characters. //!! Why permit spaces in ids?  Seems like a recipe for problems.  Likewise characters like " and / ???  Is there a standard restricted char set that we could use, e.g. a-z, A-Z, - and digits?  "Name" should be more flexible, full UTF-8, but not sure IDs need to be?
 
 Identifiers are keys for machines: other elements refer to them, and tools
 often use them in URLs or selectors. Text meant for people goes in `name`,
@@ -368,6 +374,7 @@ For example, a `dashed` line with `width` 0.01 has dashes 0.04 m long and gaps
 0.03 m long.
 
 Richer styling (hatching, fonts, opacity) belongs in a tool's own extension.
+//!! typically styling won't apply to many items, e.g furniture items, symbols?  Worth clarifying that?
 
 ### 5.3 Confidence
 
@@ -460,13 +467,14 @@ dashed. A converter MUST NOT infer status from colour.
 
 > **Open (D59):** the status values are to be checked against IFC's element
 > status list before 0.1.
+//!! Please check
 
 **Inheritance.** An opening, and an item hosted on a wall, inherit the tags
 of their host wall by default. The element's own tags are added to the
 inherited ones, except that an element's own value in a reserved namespace
 **replaces** the inherited value in that namespace. For example, a door with
 `status:new` in a wall tagged `status:existing` has status `new`, and keeps the
-wall's other tags.
+wall's other tags.  //!! I don't understand this: any tag that clashes with an inherited tag should override it?  I don't see anything special about the reserved namespace in this regard?
 
 `inheritTags: false` on an opening or hosted item turns inheritance off: the
 element has only its own tags. Default `true`.
@@ -477,6 +485,9 @@ inherits. Views (section 6.2) select by effective tags.
 **DXF.** A DXF layer imports as a tag. On DXF export, a converter chooses one
 tag per element to use as its DXF layer, for example the first tag, or a tag
 the person picks.
+//!! Heading should be "DXF layers"?  It's about the specific aspect of DXF functionality, not DXF in general?
+//!! I don't understand how this tag picking mechanism works, or what the "first tag" means for an item that inherits tags?
+
 
 ### 6.2 Views
 
@@ -575,7 +586,8 @@ In 2D, elements are drawn in this order, later elements on top:
    bars; labels. Where a category holds more than one list, the lists are
    drawn in the order named: areas before rooms; walls, then separators, then
    openings; compasses before scale bars.
-3. Where both are equal, earlier in its list first.
+3. Where both are equal, earlier in its list first. //!! I don't know that I like this order-dependence.  I'd rather fall back to ordering by id, which is also stable (arguably more stable).  In fact I think order-indepdenence is a good target for the file format to aim to achieve?
+//!! Is there any kind of size/area-based ordering by default?
 
 A shape counts as having a fill only if it is closed (a polygon, a whole
 ellipse or a closed curve) and has a `style.fill`. Open shapes (polylines,
@@ -587,6 +599,8 @@ the walls. Most layering needs no `order`: a rug listed before the table on it
 is already drawn underneath, by step 3. A negative `order` on a rug would draw
 it below the room's floor fill too, hiding it. Writers SHOULD write plain
 numbers and SHOULD NOT write `order` where the default gives the right result.
+//!! I'd like to explore the rug/table example more.  Why do we think the rug will appear before the table in the file?  What if an editor wants to add a rug beneath a table after the table is already added.
+//!! Is "height" ever a factor in ordering?  People might expect that.
 
 Tags and views have no effect on drawing order.
 
@@ -606,6 +620,7 @@ Every shape has a `kind`. The kinds are:
 | `polygon` | `outer`, optional `holes` (section 4.4) | A closed outline, optionally with holes. |
 | `ellipse` | `center`: point; `radiusX`, `radiusY`: numbers; optional `rotation`; optional `startAngle` and `sweep` | An ellipse, or an arc of one (section 7.1). A circle has equal radii. `radiusX` runs along the x axis before rotation. |
 | `curve` | `points`: at least 2 curve points; optional `closed` (default `false`) | A smooth curve (section 7.2). |
+//!! seems like shapes bounded by smooth curves can't have holes in them?  This seems not very extensible for future requirements like curved walls?
 
 A shape's outline is drawn with its `style.stroke`. A closed shape (polygon,
 whole ellipse, closed curve) is filled with `style.fill` if present. An open
@@ -667,6 +682,7 @@ A label is text placed on the drawing.
 | `position` | point | see below | The centre of the text block's bounding box. |
 | `rotation` | number | no | Angle (section 4.3). Default 0, reading left to right. |
 | `attachment` | object | see below | What the label moves with (section 8.1). |
+//!! Do we need alignment: left-aligned vs centered (right-aligned also, though that's probably rarer)?
 
 A label MUST have exactly one of `position` and `attachment`.
 
@@ -793,6 +809,8 @@ private; see section 3.5.
 
 ## 11. Compasses and scale bars
 
+//!! Should these be a part of a view, rather than the drawing??
+
 *Drawing layer.*
 
 Compass roses and scale bars are symbols placed on the drawing. Each has its
@@ -817,6 +835,7 @@ o'clock, and SHOULD indicate that north is unknown.
 ```json
 { "id": "compass-1", "position": [7.5, 2.5], "size": 0.8 }
 ```
+//!! When we migrate from SD, there might be 2 x compass roses with different directions on a single drawing.  I guess that's just a problem an SD converter will have to handle (pick one, and flag a warnign about the other?)
 
 ### 11.2 Scale bars
 
@@ -868,6 +887,8 @@ the namespace's owner defines.
 
 A level is one storey, or part of one: a ground floor, a mezzanine, a split
 level.
+//!! What happens with just 1 or 2 steps between rooms (or even a height difference of just 5cm or so?).  Does that have to be 2 levels?  Is that what a "split level" means...?  Is there any case for having 2 x floor heights within a single level?  Or is 2 levels with the same co-ordinates system and the same offset going to work just fine?
+//!! There is an assumption that all floors are level - i.e. there's no provision for a floor slope of a few cm?
 
 | Property | Type | Default | Meaning |
 |---|---|---|---|
@@ -1346,6 +1367,7 @@ Derived key: `area`.
 ### 17.1 Staircases
 
 A staircase is one object, however many flights and turns it has.
+//!! That's not true for forked staircases, as we discussed in the last round?
 
 | Property | Type | Required | Meaning |
 |---|---|---|---|
@@ -1373,6 +1395,7 @@ file with no levels, or a short flight between two parts of one level.
 The total rise is shared equally between all risers. The height of a landing
 is the starting height plus the rise of all the risers before it.
 
+//!! I think this would be easier to understand ig it was presented *after* segment type "landing" is defined.
 **Starting on a landing.** `from` may instead be an object naming a landing of
 another staircase:
 
@@ -1408,7 +1431,10 @@ a segment without one takes the staircase's `width`.
 |---|---|---|
 | `flight` | `risers` (integer, 1 or more); `length` (number) | A straight flight, `length` metres long on plan. |
 | `landing` | `turn`: `"none"` (default), `"left"` or `"right"`; `length` (number, required when `turn` is `"none"`) | A flat landing. A landing that does not turn MUST give its `length`. A turning landing is a square of side equal to its width and turns the direction of travel 90 degrees. A half-turn is two turning landings in a row. |
+//!! A turning landing might not be a perfect square if upper and lower staircase segments have different widths?
 | `winder` | `turn`: `"left"` or `"right"`; `risers` (integer, 1 or more) | A turn of 90 degrees made with tapered steps, within a square of side equal to its width. |
+//!! does it have to be 90 degrees?  Couldn't there be a requirement for e.g. 45 degrees?  Or a desire for e.g. 89 degrees to match reality where real-world angles are imperfect?
+
 
 The handedness of the stair follows from its turns.
 
@@ -1501,7 +1527,7 @@ line from its back to its front, through its centre, before rotation.
 `width` and `depth` are required even when an item has a `catalogId` that
 fixes its size. A reader that does not know the vendor's catalogue must still
 draw the item at the right size. A reader that does know it MAY use the
-catalogue's sizes.
+catalogue's sizes.  //!! Should mismatches be flagged?  How?
 
 ### 18.3 Items hosted on walls
 
