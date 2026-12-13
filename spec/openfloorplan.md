@@ -504,7 +504,9 @@ them (section 6.2), and they have no effect on drawing order.
 
 **DXF layers.** A DXF layer imports as a `layer:` tag, so the layer
 `Electrical` becomes `layer:Electrical`. On DXF export, an element's layer is
-its DXF layer, and an element on no layer goes on DXF's layer `0`. DXF does not
+its DXF layer, and an element on no layer goes on DXF's layer `0`. DXF layer
+`0` imports as no layer. DXF layer names ignore case, so writers SHOULD NOT
+use two layer names that differ only in case. DXF does not
 allow these characters in layer names: `<` `>` `/` `\` `"` `:` `;` `?` `*` `|`
 `,` `=` and the backquote. Writers SHOULD use layer names without them, and a
 DXF exporter replaces each one with `_`.
@@ -622,8 +624,10 @@ Within the sequence, elements are drawn:
 2. within a band, by `order`, lowest first;
 3. where `order` is equal, larger plan area first, so smaller elements are
    drawn on top of larger ones. An item's plan area is its `width` × `depth`;
-   a closed shape's or an area's is the area it encloses; every other
-   element's is 0;
+   an image's its `width` × `height`; a closed shape's, an area's or a floor
+   opening's the area it encloses, less any holes; every other element's is 0.
+   Areas are compared after rounding to 0.001 m², so that readers agree on
+   ties;
 4. where all of these are equal, by `id`, comparing character codes.
 
 The order in which elements appear in their lists never affects drawing
@@ -638,10 +642,14 @@ band's place, for example a filled shape drawn over the walls, a logo drawn
 over everything, or a background drawn under everything:
 
 ```json
-{ "id": "logo", "src": "assets/logo.png", "stacking": { "band": "front" } }
+{ "id": "logo", "src": "assets/logo.png", "position": [9.5, 0.5], "width": 1.5,
+  "height": 0.5, "stacking": { "band": "front" } }
 ```
 
 Writers SHOULD NOT write `stacking` where the default gives the right result.
+
+A room's or area's fill is drawn in its band, but its name (section 16) is
+drawn in the `labels` band, so that walls and items never cover it.
 
 Height is not used. An item's top (`elevation` + `height`) would be the
 natural key, since a plan shows what is highest on top, but `height` is
@@ -741,11 +749,12 @@ A label MUST have exactly one of `position` and `attachment`.
 Text with line breaks is drawn as lines stacked top to bottom, at a line
 spacing the reader chooses. The block of lines as a whole is centred on the
 label's position, and rotates about it. Within the block, each line is aligned
-to the start of its paragraph: to the left for a left-to-right script such as
-English, to the right for a right-to-left script such as Arabic or Hebrew. A
-paragraph's direction is set by its first strong character, as rules P2 and P3
-of the Unicode Bidirectional Algorithm (UAX #9) define, and as HTML's
-`dir="auto"` does.
+to its start: to the left for a left-to-right script such as English, to the
+right for a right-to-left script such as Arabic or Hebrew. Each line takes its
+own direction from its first strong character, as rules P2 and P3 of the
+Unicode Bidirectional Algorithm (UAX #9) define for a paragraph, and as CSS
+`unicode-bidi: plaintext` does. A line with no strong character is
+left-to-right.
 
 A label's colour is `style.fill`. A label with no `style.fill` is drawn in
 the reader's default text colour, normally black; it is never invisible.
@@ -943,8 +952,8 @@ A level is one storey, or part of one: a ground floor, a mezzanine, a split
 level.
 
 A level's floor is flat and at one height. Parts of a storey at different
-heights, such as the halves of a split level, are separate levels, which may
-share coordinates (section 13.2). A small change of floor height within a
+heights, such as the halves of a split level, are separate levels at
+different elevations. A small change of floor height within a
 level, such as a step down into a sunken lounge, and a sloping floor are not in
 this version (section 22).
 
@@ -1451,7 +1460,7 @@ landing's height (and `baseHeight` does not apply). Its total rise is:
 
 If both `to` and `rise` are given, readers use `to`; a writer SHOULD give only
 one. `rise` is for files where the levels cannot give the rise, for example a
-file with no levels, or a short flight between two parts of one level.
+file with no levels.
 
 The total rise is shared equally between all risers. The height of a landing
 is the starting height plus the rise of all the risers before it.
@@ -1465,22 +1474,35 @@ a segment without one takes the staircase's `width`.
 | `landing` | `turn`: `"none"` (default), `"left"` or `"right"`; `length` (number, required when `turn` is `"none"`); `angle` (number, for a turning landing) | A flat landing. A landing that does not turn MUST give its `length`. A turning landing turns the direction of travel by `angle` degrees (below). A half-turn is two turning landings in a row. |
 | `winder` | `turn`: `"left"` or `"right"`; `risers` (integer, 1 or more); `angle` (number) | A turn of `angle` degrees made with tapered steps, within the same outline as a turning landing. |
 
-**Turns.** `angle` is greater than 0 and at most 90, and defaults to 90. A
-turning landing or a winder joins the segment before it (the **incoming**
-segment) to the segment after it (the **outgoing** segment). Its outline on
-plan has four corners:
+**Turns.** A turning landing or a winder is a **turn**. `angle` is greater
+than 0 and at most 90, and defaults to 90; it applies only to turns, and
+`length` applies only to flights and straight landings. Readers ignore either
+where it does not apply.
 
-- the two ends of the incoming segment's top edge. The end on the side the
-  stair turns towards is the **inner corner**;
-- the other end of the outgoing segment's bottom edge, which runs from the
-  inner corner, across the outgoing direction of travel;
-- the point where the incoming segment's outer side, extended forward, meets
-  the outgoing segment's outer side, extended back.
+A turn starts from an **entry edge**: the top edge of the segment before it,
+or, for a turn that is the first segment, the staircase's bottom edge (centred
+on `start`, across `direction`, as wide as the turn). The entry width is that
+edge's length. The turn's own width (its `width`, or the staircase's) is its
+**exit width**. Where `angle` is less than 90, the exit width MUST equal the
+entry width; a reader that finds them different uses the entry width.
 
-At 90 degrees the outline is a rectangle: as wide as the incoming segment
-across the direction of travel, and as deep as the outgoing segment is wide.
-Where the two widths are equal, it is a square. A turn with no segment after
-it takes its outgoing width from its own `width`, or the staircase's.
+The turn's **inner corner** is the end of the entry edge on the side the stair
+turns towards. Its **exit edge** starts at the inner corner, runs towards the outer
+side, perpendicular to the new direction of travel, and is as long as the
+exit width. The segment after a turn starts from the exit edge, as a segment
+after a flight starts from the flight's top edge.
+
+The turn's outline on plan joins, in order:
+
+1. the inner corner;
+2. the other end of the entry edge;
+3. the point where the line through point 2, in the old direction of travel,
+   meets the line through point 4, in the new direction of travel;
+4. the other end of the exit edge.
+
+At 90 degrees the outline is a rectangle: the entry width across the old
+direction of travel, and the exit width along it. Where the two widths are
+equal, it is a square.
 
 The handedness of the stair follows from its turns.
 
@@ -1754,7 +1776,7 @@ A reader SHOULD repair, and MUST report, at least these:
 | An `id` containing characters outside the allowed set (section 5.1) | Replace each such character with `_`, in the `id` and in every reference to it; then treat any resulting clash as a duplicate id. |
 | A ring whose last point repeats its first | Drop the repeated last point. |
 | Levels not listed in ascending order of elevation | Sort them by elevation, keeping list order between equal elevations (section 13.1). |
-| A tag in a reserved namespace with a value the reader does not know | Ignore the tag. |
+| A tag in a reserved namespace with a value the reader does not know, or an empty `layer:` tag | Ignore the tag. It still stops the element inheriting a value in that namespace (section 6.1): a door tagged with an unknown status has no status, not its wall's. |
 | An element with more than one tag in the same reserved namespace | Keep the first of them; ignore the others. |
 | Two elements, levels or views with the same `id` | Keep the first under its `id`; give each later one a new `id`. References resolve to the one kept. "First" is by this fixed order of lists, then by position within a list: `views`, `levels`, `walls`, `separators`, `openings`, `rooms`, `areas`, `stairs`, `floorOpenings`, `items`, `shapes`, `labels`, `dimensions`, `images`, `compasses`, `scaleBars`. |
 | A reference to an element of the wrong type, such as an opening whose `wall` is a separator, or a dimension `of` a room | Treat it as a dangling reference. |
