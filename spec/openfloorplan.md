@@ -66,20 +66,6 @@ plan.
 OFP is plan-first. It carries heights, elevations and materials so that a
 reader can build a simple 3D view, but it is not a general 3D model format.
 
-### 1.1 Open questions in this draft
-
-A draft may contain proposals that have not been confirmed. Any such
-proposal is marked with a callout in this form:
-
-> **Open (D00):** what is undecided, and what would change.
-//** Reworded so it reads correctly with any number of callouts, including none. Proposed: delete section 1.1 from a released version, which has no open questions.
-
-The number refers to the project's decision list. A callout that names a
-topic instead of a number marks a gap found in testing that has not yet been
-numbered. Text near a callout is
-written as normal specification text so that it can be read and implemented,
-but it may change.
-
 ## 2. Conventions
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD",
@@ -146,7 +132,6 @@ package (section 3.5) with `.ofp.zip`, so that both still open in ordinary
 JSON and ZIP tools. A reader MUST NOT rely on the extension: a file is
 recognised by its `openfloorplan` property (section 3.2), and a package by the
 `plan.json` at its root.
-//** Applied: `.ofp.json` and `.ofp.zip`, as SHOULD. The extension is never what identifies a file.
 
 ### 3.2 Top-level properties
 
@@ -258,7 +243,6 @@ This rounding loses nothing for imperial plans. Coordinates are absolute, not
 built up from earlier lengths, so rounding errors do not add up, and a length
 measured between two rounded points still shows back exactly in fractions of
 an inch down to 1/64 inch.
-//** Applied: none in practice. Rounding to 0.1 mm moves a point by at most 0.05 mm, so a length between two points is off by at most 0.1 mm, under half of 1/64 inch (0.2 mm). Added a paragraph saying so.
 
 ### 4.2 Coordinates
 
@@ -317,8 +301,6 @@ version will allow curved edges, for example for a room bounded by a curved
 wall, by letting a ring's points be curve points (section 7.2) as well as
 plain points. Polygons, rooms, areas, footprints and floor openings will then
 all have curved outlines in the same way, holes included.
-//** Applied: one ring model is the planned way to add curves, so closed curved shapes get holes and rooms get curved edges by the same means. Stated here and in section 22; straight edges only in this version.
-
 
 ## 5. Common element properties
 
@@ -351,7 +333,6 @@ The characters allowed cover UUIDs and IFC GlobalIds, so ids from those
 sources carry over unchanged. A converter from a format whose ids use other
 characters replaces them, and MAY keep the original id in its extension
 (section 12).
-//** Applied: `A–Z a–z 0–9 _ $ - .`, as agreed in chat. Schema pattern added; a repair rule for other characters added to section 20.2.
 
 Identifiers are keys for machines: other elements refer to them, and tools
 often use them in URLs or selectors. Text meant for people goes in `name`,
@@ -405,7 +386,6 @@ What `style` sets depends on the element:
 | Labels | The text colour, `fill` (section 8). Other properties have no effect. |
 | Images | Nothing. |
 | Every other element | A hint for the symbol the reader draws for it, such as a wall, an item or a compass rose: `stroke`, `width` and `dash` for its lines, and `fill` for its filled parts, if it has any. A reader MAY ignore it. |
-//** Applied: a table of what `style` does per element. For items and other symbols it is only a hint.
 
 ### 5.3 Confidence
 
@@ -498,7 +478,6 @@ converter maps `status:` tags to the status conventions of the target format,
 such as IFC's element status. Renderers MAY style elements by status, for
 example existing in grey, new solid, and demolition dashed. A converter MUST
 NOT infer status from colour.
-//** Applied (D59 closed): checked against the IFC 4.3 list you pasted. Added `status:temporary`; NOTKNOWN, UNSET and OTHER map to no tag. Callout removed.
 
 **Inheritance.** An opening, and an item hosted on a wall, inherit the tags
 of their host wall by default. The element's own tags are added to the
@@ -508,7 +487,6 @@ element has only one value in it. So where an element has its own value in a
 reserved namespace, that value **replaces** the inherited one. For example, a
 door with `status:new` in a wall tagged `status:existing` has status `new`,
 and keeps the wall's other tags.
-//** Rewritten to explain why reserved namespaces are special: they are the only tags that can conflict, because an element holds one value in each. Free tags simply add up.
 
 `inheritTags: false` on an opening or hosted item turns inheritance off: the
 element has only its own tags. Default `true`.
@@ -530,8 +508,6 @@ its DXF layer, and an element on no layer goes on DXF's layer `0`. DXF does not
 allow these characters in layer names: `<` `>` `/` `\` `"` `:` `;` `?` `*` `|`
 `,` `=` and the backquote. Writers SHOULD use layer names without them, and a
 DXF exporter replaces each one with `_`.
-//** Applied: `layer` is now a reserved namespace, as agreed in chat, so a DXF layer round-trips without loss and every exporter makes the same choice. Heading renamed. The character list is from ezdxf's notes on DXF symbol table names.
-
 
 ### 6.2 Views
 
@@ -676,7 +652,6 @@ Later versions may add bands anywhere between `back` and `front`, but never
 below `back` or above `front`, and will not remove a band. A reader that
 meets a band it does not know draws the element in its own band (section
 20.2).
-//** Applied, as agreed in chat: `stacking: { band, order }`. `band` names a slice of the sequence, so adding bands later needs no renumbering; `order` acts only within a band, so lifting a bed over a rug no longer lifts it over labels. Plan area then id break ties, never list order. The drawing-order callout is closed.
 
 Tags and views have no effect on drawing order.
 
@@ -699,7 +674,6 @@ Every shape has a `kind`. The kinds are:
 
 A closed curve has no holes in this version. Curved rings (section 4.4) will
 let a later version draw a polygon with curved edges and holes.
-//** Applied: see the curved-edges paragraph in section 4.4. A polygon whose rings have curve points will cover this, and the `curve` kind stays for open and simple closed curves.
 
 A shape's outline is drawn with its `style.stroke`. A closed shape (polygon,
 whole ellipse, closed curve) is filled with `style.fill` if present. An open
@@ -772,7 +746,6 @@ English, to the right for a right-to-left script such as Arabic or Hebrew. A
 paragraph's direction is set by its first strong character, as rules P2 and P3
 of the Unicode Bidirectional Algorithm (UAX #9) define, and as HTML's
 `dir="auto"` does.
-//** Applied, as agreed in chat: the block is centred on its position, and lines are start-aligned, with direction from the first strong character. An `align` property is a 0.2 candidate (added to section 22).
 
 A label's colour is `style.fill`. A label with no `style.fill` is drawn in
 the reader's default text colour, normally black; it is never invisible.
@@ -893,8 +866,6 @@ private; see section 3.5.
 
 ## 11. Compasses and scale bars
 
-//** No change proposed. North is already a property of the drawing (`metadata.northAngle`), so a compass rose holds only a position and a size. As an element it can be tagged, and a view can hide it or show it.
-
 *Drawing layer.*
 
 Compass roses and scale bars are symbols placed on the drawing. Each has its
@@ -919,7 +890,6 @@ o'clock, and SHOULD indicate that north is unknown.
 ```json
 { "id": "compass-1", "position": [7.5, 2.5], "size": 0.8 }
 ```
-//** Agreed: the SimpleDraw converter keeps one direction as `northAngle`, converts both roses, and reports the disagreement (section 20.3). No spec change.
 
 ### 11.2 Scale bars
 
@@ -977,7 +947,6 @@ heights, such as the halves of a split level, are separate levels, which may
 share coordinates (section 13.2). A small change of floor height within a
 level, such as a step down into a sunken lounge, and a sloping floor are not in
 this version (section 22).
-//** Applied: stated that floors are flat and at one height, and that a split level is two levels. Deferred to section 22: a per-room floor offset for small steps (it fits rooms owning their ceilings, D30) and sloped floors (a named form, as for ceilings).
 
 | Property | Type | Default | Meaning |
 |---|---|---|---|
@@ -1458,7 +1427,6 @@ Derived key: `area`.
 A staircase without branches is one object, however many flights and turns it
 has. A branching staircase is several staircases, the later ones starting on a
 landing of an earlier one (below).
-//** Applied: reworded. Branching stairs were already covered by several staircases joined at a landing; the opening sentence now says so.
 
 | Property | Type | Required | Meaning |
 |---|---|---|---|
@@ -1513,7 +1481,6 @@ At 90 degrees the outline is a rectangle: as wide as the incoming segment
 across the direction of travel, and as deep as the outgoing segment is wide.
 Where the two widths are equal, it is a square. A turn with no segment after
 it takes its outgoing width from its own `width`, or the staircase's.
-//** Applied: a turning landing is a rectangle whose sides are the incoming and outgoing widths, and `angle` (default 90, up to 90) covers 45-degree turns and imperfect real angles. One four-corner outline serves landings and winders at any angle, and reduces to the rectangle at 90 degrees.
 
 The handedness of the stair follows from its turns.
 
@@ -1557,7 +1524,6 @@ loss.
 
 A staircase is on its `from` level (section 13.4); one that starts on a
 landing is on the level of the staircase that landing belongs to.
-//** Applied: moved after the segment table, so landings are defined before they are referred to.
 
 ### 17.2 Floor openings
 
@@ -1637,7 +1603,6 @@ fixes its size. A reader that does not know the vendor's catalogue must still
 draw the item at the right size. The file's sizes are authoritative: a reader
 that knows the catalogue draws the item at the file's `width` and `depth`, and
 MAY tell the person where they differ from the catalogue's.
-//** Applied: the file's sizes win, and a tool that knows the catalogue MAY flag a difference. A validator cannot check this, since it does not know vendor catalogues.
 
 ### 18.3 Items hosted on walls
 
@@ -1728,8 +1693,6 @@ there is one (section 20.2).
 "leftFinish": { "material": "tile", "color": "#e8e4dc" }
 ```
 
-//** Applied (D58 closed): six names added (`plastic`, `fabric`, `ceramic`, `grass`, `gravel`, `water`), each name given examples. Agreed in chat.
-
 **Items.** An item's `finish` is its **primary material**: the one a person
 would name in describing it, such as a metal bed, an oak wardrobe or a
 leather sofa. A metal bed has a metal frame, not a metal duvet. Parts whose
@@ -1744,7 +1707,6 @@ rest in its own extension (section 12), so that the tool reads its own files
 back without loss and other readers still see a sensible finish. This version
 defines no names for the parts of items, because tools divide items into parts
 differently.
-//** Applied, as agreed in chat: an item's finish is its primary material. Per-part finishes go in tool or vendor extensions; the spec names no parts. Stairs gained `finish` and `treadFinish` (section 17.1).
 
 A finer description of a material (substance such as oak, pattern such as
 herringbone, product type, unit size, joints) is deferred to a later
