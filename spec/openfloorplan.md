@@ -1470,6 +1470,8 @@ landing of an earlier one (below).
 | `direction` | number | yes | The direction of travel up the first segment (section 4.3). |
 | `width` | number | yes | The width of the stair, in metres: the default for segments that do not state their own. |
 | `segments` | array | yes | The parts of the stair, bottom to top (below). |
+| `finish` | object | no | The finish of the stair's structure: stringers, risers and underside (section 19). |
+| `treadFinish` | object | no | The finish of the surfaces walked on: treads and landings (section 19). Default: `finish`. |
 
 **Heights.** The staircase starts at its **starting height**: the `from`
 level's elevation plus `baseHeight`, or, if `from` is a landing, that
@@ -1624,7 +1626,7 @@ wall. `other` is for anything that fits no type; give it a `name`.
 | `elevation` | number | no | Height of the item's base above the level's floor. Default 0. |
 | `rotation` | number | no | Angle (section 4.3) about the centre. Default 0. |
 | `mirror` | boolean | no | Whether the item is mirrored left to right, for asymmetric items such as a corner sofa. Default `false`. |
-| `finish` | object | no | The item's material and colour (section 19). |
+| `finish` | object | no | The item's primary material and colour (section 19, "Items"). |
 
 At `rotation` 0, the item's width runs along the x axis, its back faces 12
 o'clock and its front faces 6 o'clock. `mirror` reflects the item across the
@@ -1683,7 +1685,8 @@ A **finish** object names a material and, optionally, a colour:
 
 At least one of the two MUST be present. Finishes appear as a wall's
 `material`, `leftFinish` and `rightFinish`; an opening's `finish` and
-`revealFinish`; a room's or area's `floorFinish`; and an item's `finish`.
+`revealFinish`; a room's or area's `floorFinish`; a staircase's `finish` and
+`treadFinish`; and an item's `finish`.
 
 A material name says what family of surface it is, by how it looks; the colour
 says what colour it is. So white plaster and white paint on plaster are both
@@ -1693,8 +1696,24 @@ like, such as `wood`, `tile` or `stone`.
 
 Material names:
 
-`brick`, `stone`, `concrete`, `plaster`, `wood`, `tile`, `carpet`, `glass`,
-`metal`, `other`.
+| Name | For example |
+|---|---|
+| `brick` | Brick walls, brick paving. |
+| `stone` | Natural or artificial stone, slate, marble, quartz worktops, paving slabs. |
+| `concrete` | Concrete, screed, polished concrete. |
+| `plaster` | Plaster, render, plasterboard, painted plaster. |
+| `wood` | Timber, boards, wooden furniture, and products that look like wood, such as laminate. |
+| `tile` | Ceramic or stone tiles laid with joints. |
+| `carpet` | Carpet and rugs. |
+| `glass` | Glazing, glass partitions and balustrades, mirrors. |
+| `metal` | Steel, aluminium, chrome, metal frames. |
+| `plastic` | uPVC window and door frames, wall panels, plastic furniture. |
+| `fabric` | Upholstery, curtains, leather. |
+| `ceramic` | Smooth glazed ceramic, such as baths, basins and toilets. |
+| `grass` | Lawn, artificial grass. |
+| `gravel` | Gravel, shingle, bark. |
+| `water` | Pools, ponds. |
+| `other` | Anything else. |
 
 The spec says what each material name means, not how it looks. Each reader
 supplies its own appearance for each name. A finish's `color` **replaces** that
@@ -1709,7 +1728,23 @@ there is one (section 20.2).
 "leftFinish": { "material": "tile", "color": "#e8e4dc" }
 ```
 
-> **Open (D58):** the contents of the material list.
+//** Applied (D58 closed): six names added (`plastic`, `fabric`, `ceramic`, `grass`, `gravel`, `water`), each name given examples. Agreed in chat.
+
+**Items.** An item's `finish` is its **primary material**: the one a person
+would name in describing it, such as a metal bed, an oak wardrobe or a
+leather sofa. A metal bed has a metal frame, not a metal duvet. Parts whose
+material follows from the item's type, such as a bed's mattress and
+bedding, are not described: a reader draws them in its own appearance.
+
+**Tools that hold more detail.** A tool may hold several finishes where OFP
+has one, such as different colours for a wardrobe's carcass and handles, or a
+finish for each part of a vendor's catalogue item. Its writer puts the finish
+OFP asks for in the core (for an item, the primary material) and keeps the
+rest in its own extension (section 12), so that the tool reads its own files
+back without loss and other readers still see a sensible finish. This version
+defines no names for the parts of items, because tools divide items into parts
+differently.
+//** Applied, as agreed in chat: an item's finish is its primary material. Per-part finishes go in tool or vendor extensions; the spec names no parts. Stairs gained `finish` and `treadFinish` (section 17.1).
 
 A finer description of a material (substance such as oak, pattern such as
 herringbone, product type, unit size, joints) is deferred to a later
@@ -1730,7 +1765,9 @@ A writer:
 - MUST list levels in ascending order of elevation (section 13.1);
 - SHOULD give exactly equal coordinates where walls meet;
 - SHOULD round lengths and angles as section 4.1 describes;
-- SHOULD omit properties whose value is the default.
+- SHOULD omit properties whose value is the default;
+- where it holds more finishes than OFP has room for, SHOULD write the one
+  OFP asks for in the core and keep the rest in its extension (section 19).
 
 ### 20.2 Reading tolerantly
 
@@ -1870,7 +1907,7 @@ A 3D reader builds a simple 3D view. It MUST:
   heights;
 - build items, at least as boxes, at their elevations;
 - build stairs from their segments, levels and rises, and cut floor openings;
-- give walls, openings, floors and items an appearance for their material
+- give walls, openings, floors, stairs and items an appearance for their material
   names, or a plain one;
 - apply the visibility rules of the view it shows (section 6.2), starting
   with the default view.
@@ -1927,6 +1964,10 @@ Deferred to a later version, or left to extensions:
 - chained hosting (an item hosted on another item);
 - spiral staircases;
 - per-face reveal finishes;
+- finishes that change part-way up a wall face, such as tiles to 1.2 m with
+  plaster above (with trims, in the `finishes` extension);
+- finishes for the parts of items, such as a wardrobe's handles or a bed's
+  bedding (in tool and vendor extensions until tools agree on part names);
 - a design brief (requirements rather than geometry);
 - trims: skirting, architraves, dado rails, picture rails and sills;
 - curved edges in rings (section 4.4), and with them curved outlines with holes;

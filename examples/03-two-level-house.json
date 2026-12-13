@@ -55,7 +55,8 @@
   ],
   "stairs": [
     { "id": "stair-1", "from": "ground", "to": "first", "start": [0.45, 0.2], "direction": 0,
-      "width": 0.9, "segments": [{ "type": "flight", "risers": 14, "length": 3.25 }] }
+      "width": 0.9, "segments": [{ "type": "flight", "risers": 14, "length": 3.25 }],
+      "finish": { "material": "wood", "color": "#ffffff" }, "treadFinish": { "material": "carpet", "color": "#6b6f73" } }
   ],
   "floorOpenings": [
     { "id": "f-stairwell", "level": "first", "stair": "stair-1",

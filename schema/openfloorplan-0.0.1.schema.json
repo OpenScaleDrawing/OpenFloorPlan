@@ -82,7 +82,7 @@
       "properties": {
         "material": {
           "enum": ["brick", "stone", "concrete", "plaster", "wood", "tile", "carpet", "glass",
-                   "metal", "other"]
+                   "metal", "plastic", "fabric", "ceramic", "grass", "gravel", "water", "other"]
         },
         "color": { "$ref": "#/$defs/color" }
       }
@@ -507,7 +507,9 @@
               "type": "array",
               "items": { "$ref": "#/$defs/stairSegment" },
               "minItems": 1
-            }
+            },
+            "finish": { "$ref": "#/$defs/finish" },
+            "treadFinish": { "$ref": "#/$defs/finish" }
           }
         }
       ]
