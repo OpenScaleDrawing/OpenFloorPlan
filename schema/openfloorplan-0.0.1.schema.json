@@ -126,7 +126,15 @@
         "name": { "type": "string" },
         "level": { "$ref": "#/$defs/id" },
         "tags": { "$ref": "#/$defs/tags" },
-        "order": { "type": "number" },
+        "stacking": {
+          "type": "object",
+          "properties": {
+            "band": { "enum": ["back", "images", "areas", "rooms", "filledShapes", "floorOpenings", "stairs",
+                               "walls", "separators", "openings", "items", "shapes", "dimensions",
+                               "compasses", "scaleBars", "labels", "front"] },
+            "order": { "type": "number", "default": 0 }
+          }
+        },
         "style": { "$ref": "#/$defs/style" },
         "confidence": { "$ref": "#/$defs/length" },
         "derived": { "$ref": "#/$defs/derived" },

@@ -333,7 +333,7 @@ is required.
 | `name` | string | A human-readable name. |
 | `level` | string | The `id` of the level the element is on (section 13.3). |
 | `tags` | array of strings | Tags, for grouping and selection (section 6.1). |
-| `order` | number | Drawing order override (section 6.3). |
+| `stacking` | object | Where the element is drawn in the drawing order (section 6.3). |
 | `style` | object | 2D styling (section 5.2). |
 | `confidence` | number | Measurement confidence, in metres (section 5.3). |
 | `derived` | object | Derived-data hints (section 5.6). |
@@ -619,51 +619,64 @@ A reader that does not support views MUST draw every element.
 
 ### 6.3 Drawing order
 
-In 2D, elements are drawn in this order, later elements on top:
+In 2D, every element is drawn in a **band**, and bands are drawn in a fixed
+sequence, later bands on top. Each element type has a default band named after
+its list:
 
-1. Each element's `order` number, lowest first. An element without `order`
-   counts as 0. `order` may be any number, negative included, so an element
-   can be put below everything else without renumbering the rest.
-2. Where `order` is equal, by category, in this order: images; areas and
-   rooms; shapes with a fill; floor openings; stairs; walls, separators and
-   openings; items; shapes without a fill; dimensions; compasses and scale
-   bars; labels. Where a category holds more than one list, the lists are
-   drawn in the order named: areas before rooms; walls, then separators, then
-   openings; compasses before scale bars.
-3. Where both are equal, larger plan area first, so smaller elements are drawn
-   on top of larger ones. An item's plan area is its `width` × `depth`; a
-   closed shape's or an area's is the area it encloses; every other element's
-   is 0.
-4. Where all of these are equal, by `id`, comparing character codes.
+`back`, `images`, `areas`, `rooms`, `filledShapes`, `floorOpenings`,
+`stairs`, `walls`, `separators`, `openings`, `items`, `shapes`,
+`dimensions`, `compasses`, `scaleBars`, `labels`, `front`.
+
+A shape is in `filledShapes` if it is closed (a polygon, a whole ellipse or a
+closed curve) and has a `style.fill`, and in `shapes` otherwise. Open shapes
+(polylines, open curves and open arcs, section 7.1) are never filled, so they
+are in `shapes` even if they carry a `style.fill`. No element is in `back` or
+`front` by default.
+
+An element's `stacking` object changes where it is drawn:
+
+| Property | Type | Meaning |
+|---|---|---|
+| `band` | string | The band to draw the element in, from the list above. Default: the element's own band. |
+| `order` | number | Its place within its band, lowest first. Default 0. May be negative. |
+
+Within the sequence, elements are drawn:
+
+1. by band, in the sequence above;
+2. within a band, by `order`, lowest first;
+3. where `order` is equal, larger plan area first, so smaller elements are
+   drawn on top of larger ones. An item's plan area is its `width` × `depth`;
+   a closed shape's or an area's is the area it encloses; every other
+   element's is 0;
+4. where all of these are equal, by `id`, comparing character codes.
 
 The order in which elements appear in their lists never affects drawing
 order, so a writer may list elements in any order.
-//** Applied: tie-break by plan area, then id. List order no longer matters anywhere in drawing.
 
-A shape counts as having a fill only if it is closed (a polygon, a whole
-ellipse or a closed curve) and has a `style.fill`. Open shapes (polylines,
-open curves and open arcs, section 7.1) are never filled, so they count as
-shapes without a fill even if they carry a `style.fill`.
+Most layering needs no `stacking`. A rug is larger than the table standing on
+it, so it is drawn underneath by step 3, whichever was added first. A rug
+smaller than the furniture on it, such as a rug partly under a bed, needs
+`"stacking": { "order": -1 }`; it stays above the room's floor fill, because
+`order` acts only within the rug's band. `band` moves an element to another
+band's place, for example a filled shape drawn over the walls, a logo drawn
+over everything, or a background drawn under everything:
 
-`order` is for exceptions, for example a filled shape that must be drawn over
-the walls. Most layering needs no `order`: a rug is larger than the table
-standing on it, so it is drawn underneath by step 3, whichever was added
-first. The exception is a rug smaller than the furniture on it, such as a rug
-partly under a bed, which needs `order`. A negative `order` on a rug would draw
-it below the room's floor fill too, hiding it. Writers SHOULD write plain
-numbers and SHOULD NOT write `order` where the default gives the right result.
+```json
+{ "id": "logo", "src": "assets/logo.png", "stacking": { "band": "front" } }
+```
+
+Writers SHOULD NOT write `stacking` where the default gives the right result.
 
 Height is not used. An item's top (`elevation` + `height`) would be the
 natural key, since a plan shows what is highest on top, but `height` is
 optional and a reader chooses one where it is absent, so the order would
 differ between readers.
 
-> **Open (drawing order):** `order` is compared before category, so a bed given
-> `order: 1` to draw it over a smaller rug is also drawn over every dimension
-> and label. Comparing `order` only within a category would avoid this, but
-> `order` could then no longer move an element into another category's place,
-> as a filled shape drawn over the walls needs.
-//** Applied: plan area makes the rug and table work whichever was added first. Height is explained as a non-key because it is optional. Writing the rug-under-bed case exposed a new question, raised in the callout above: which of the two uses of `order` matters more?
+Later versions may add bands anywhere between `back` and `front`, but never
+below `back` or above `front`, and will not remove a band. A reader that
+meets a band it does not know draws the element in its own band (section
+20.2).
+//** Applied, as agreed in chat: `stacking: { band, order }`. `band` names a slice of the sequence, so adding bands later needs no renumbering; `order` acts only within a band, so lifting a bed over a rug no longer lifts it over labels. Plan area then id break ties, never list order. The drawing-order callout is closed.
 
 Tags and views have no effect on drawing order.
 
