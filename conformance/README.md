@@ -16,8 +16,8 @@ lists in its output, what it changed.
 | `repair-id-characters.json` | Wall id `south wall` contains a space, which ids may not. | invalid | Read the wall as `south_wall`, so that `door-1`'s reference to it still resolves, and report it. |
 | `repair-element-missing-property.json` | Wall `w2` has no `end`. | invalid | Drop `w2`, keep `w1`, and report it. |
 | `repair-stair-from-not-landing.json` | `stair-left` starts on segment 0 of `stair-main`, which is a flight, not a landing. | valid | Treat `stair-left`'s `from` as absent (so it starts on the first level), and report it. |
-| `repair-two-status-tags.json` | Wall `w1` has two tags in the reserved `status` namespace. | invalid | Keep `status:existing`, ignore `status:demolish`, and report it. |
-| `repair-two-layer-tags.json` | Wall `w1` has two tags in the reserved `layer` namespace. | invalid | Keep `layer:Walls`, ignore `layer:Electrical`, and report it. |
+| `repair-two-status-tags.json` | Wall `w1` has two tags in the reserved `status` namespace. | invalid | Ignore both, so `w1` has no status, and report it. |
+| `repair-two-layer-tags.json` | Wall `w1` has two tags in the reserved `layer` namespace. | invalid | Ignore both, so `w1` is on no layer, and report it. |
 | `repair-unknown-enum.json` | `door-1` has `operation: "telescopicSliding"`, and `item-1` has `type: "hotTub"`, neither of which this version defines (a later version might). | invalid | Keep the door, drawn with a closed leaf and no movement symbol (not as a swing door, the default operation); keep the item, read as type `other` (a rectangle labelled "Hot tub"); and report both. |
 
 Four of the cases are schema-valid. A schema checks the shape of each object,

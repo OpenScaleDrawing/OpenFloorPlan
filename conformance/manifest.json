@@ -8,8 +8,8 @@
     { "file": "repair-id-characters.json", "schema": "invalid", "reader": "repair", "expect": "Read the wall as south_wall, and door-1 still resolves to it." },
     { "file": "repair-element-missing-property.json", "schema": "invalid", "reader": "repair", "expect": "Drop w2; keep w1." },
     { "file": "repair-stair-from-not-landing.json", "schema": "valid", "reader": "repair", "issue": "bad-landing-reference", "expect": "Treat stair-left.from as absent, so it starts on the first level." },
-    { "file": "repair-two-status-tags.json", "schema": "invalid", "reader": "repair", "expect": "Keep status:existing; ignore status:demolish." },
-    { "file": "repair-two-layer-tags.json", "schema": "invalid", "reader": "repair", "expect": "Keep layer:Walls; ignore layer:Electrical." },
+    { "file": "repair-two-status-tags.json", "schema": "invalid", "reader": "repair", "expect": "Ignore both: w1 has no status." },
+    { "file": "repair-two-layer-tags.json", "schema": "invalid", "reader": "repair", "expect": "Ignore both: w1 is on no layer." },
     { "file": "repair-unknown-enum.json", "schema": "invalid", "reader": "repair", "expect": "Keep door-1 with a closed leaf and no movement symbol (not a swing door); read item-1 as type other." }
   ]
 }

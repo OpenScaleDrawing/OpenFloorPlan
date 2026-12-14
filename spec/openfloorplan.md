@@ -157,6 +157,7 @@ recognised by its `openfloorplan` property (section 3.2), and a package by the
 | `stairs` | array | no | Staircases (section 17.1). |
 | `floorOpenings` | array | no | Holes in a floor (section 17.2). |
 | `items` | array | no | Furniture, fittings and fixtures (section 18). |
+| `worktops` | array | no | Worktops (section 18.4). |
 | `extensions` | object | no | File-level extension data (section 12). |
 
 The smallest valid file is:
@@ -299,8 +300,10 @@ of rings. Holes MUST lie inside the outer ring and MUST NOT overlap each other.
 **Curved edges.** In this version every edge of a ring is straight. A later
 version will allow curved edges, for example for a room bounded by a curved
 wall, by letting a ring's points be curve points (section 7.2) as well as
-plain points. Polygons, rooms, areas, footprints and floor openings will then
-all have curved outlines in the same way, holes included.
+plain points. Polygons, rooms, areas, footprints, floor openings and worktops
+will then all have curved outlines in the same way, holes included. A ring
+point may likewise carry a corner radius, rounding a corner between two
+straight edges.
 
 ## 5. Common element properties
 
@@ -449,7 +452,8 @@ group elements, so that they can be selected together, and so that views can
 show, hide or lock them together (section 6.2). Tag names are free, and may
 contain spaces. Tags are case-sensitive: `Phase 2` and `phase 2` are
 different tags, and `Status:new` is a free tag, not a reserved one (below). An
-element MUST NOT list the same tag twice.
+element MUST NOT list the same tag twice. Tags are a set: their order in the
+array has no meaning.
 
 ```json
 { "id": "item-7", "type": "sofa", "tags": ["Phase 2", "client choice"] }
@@ -602,7 +606,7 @@ sequence, later bands on top. Each element type has a default band named after
 its list:
 
 `back`, `images`, `areas`, `rooms`, `filledShapes`, `floorOpenings`,
-`stairs`, `walls`, `separators`, `openings`, `items`, `shapes`,
+`stairs`, `walls`, `separators`, `openings`, `items`, `worktops`, `shapes`,
 `dimensions`, `compasses`, `scaleBars`, `labels`, `front`.
 
 A shape is in `filledShapes` if it is closed (a polygon, a whole ellipse or a
@@ -624,8 +628,8 @@ Within the sequence, elements are drawn:
 2. within a band, by `order`, lowest first;
 3. where `order` is equal, larger plan area first, so smaller elements are
    drawn on top of larger ones. An item's plan area is its `width` × `depth`;
-   an image's its `width` × `height`; a closed shape's, an area's or a floor
-   opening's the area it encloses, less any holes; every other element's is 0.
+   an image's its `width` × `height`; a closed shape's, an area's, a floor
+   opening's or a worktop's the area it encloses, less any holes; every other element's is 0.
    Areas are compared after rounding to 0.001 m², so that readers agree on
    ties;
 4. where all of these are equal, by `id`, comparing character codes.
@@ -1008,7 +1012,7 @@ level's position in **drawing coordinates**.
 - If the file has no levels, no element has a `level`. Everything is on one
   implied level with elevation 0, height 2.4 and cut height 1.2.
 - If the file has levels, a **floor plan element** (wall, separator, room,
-  area, floor opening, item) MAY name its level. One that omits `level` is on
+  area, floor opening, item, worktop) MAY name its level. One that omits `level` is on
   the file's first level: the first in the `levels` list, which is the lowest
   (section 13.1).
 - A **drawing-layer element** (shape, label, dimension, image, compass, scale
@@ -1603,6 +1607,10 @@ radiators. Appliances are powered equipment. Decor is pictures, mirrors,
 plants, rugs and the like, including the trees and shrubs of a garden. The
 `width` and `depth` of a tree or shrub are those of its canopy.
 
+`kitchenCabinet` and `kitchenIsland` are the units only, carcass and doors:
+the worktop on them is a separate element (section 18.4), and a reader does not
+add one.
+
 `tv` is a wall-mounted television; `tvStand` a television on a stand.
 `shelves` is a free-standing shelving unit; `wallShelf` a shelf fixed to a
 wall. `other` is for anything that fits no type; give it a `name`.
@@ -1663,6 +1671,36 @@ Hosting does not chain: an item cannot be hosted on another item.
   "derived": { "position": [4.5, 3.9], "rotation": 0 } }
 ```
 
+### 18.4 Worktops
+
+A worktop is the working surface over kitchen units, an island or a bar.
+Worktops are kept in their own list, `worktops`, not with items, because a
+worktop can be any shape a fabricator can cut, and often spans several units
+and the gaps between them. A worktop is a floor plan element, and MAY name its
+level (section 13.3).
+
+| Property | Type | Required | Meaning |
+|---|---|---|---|
+| `polygon` | polygon | yes | The worktop's outline on plan, overhangs included (section 4.4). |
+| `elevation` | number | no | Height of the top surface above the level's floor, in metres. Default 0.9. |
+| `thickness` | number | no | In metres. Default 0.03. |
+| `finish` | object | no | The worktop's material and colour (section 19). |
+
+An L- or U-shaped run MAY be one worktop or several; joints between pieces are
+not described in this version. Cut-outs for sinks and hobs are implied by the
+items placed on the worktop, and a 3D reader MAY cut them. A hole in the
+polygon is a cut-out with nothing in it, for example for a hob not yet chosen.
+
+In 2D, a worktop is drawn as its outline, with no fill unless its `style`
+gives one, in the `worktops` band (section 6.3). The units below it and the
+sinks and hobs on it therefore both stay visible.
+
+```json
+{ "id": "worktop-1", "polygon": { "outer": [[0, 0], [3.2, 0], [3.2, 0.62],
+  [0.62, 0.62], [0.62, 2.4], [0, 2.4]] },
+  "finish": { "material": "stone", "color": "#2b2b2b" } }
+```
+
 ## 19. Materials
 
 *Floor plan layer.*
@@ -1677,7 +1715,7 @@ A **finish** object names a material and, optionally, a colour:
 At least one of the two MUST be present. Finishes appear as a wall's
 `material`, `leftFinish` and `rightFinish`; an opening's `finish` and
 `revealFinish`; a room's or area's `floorFinish`; a staircase's `finish` and
-`treadFinish`; and an item's `finish`.
+`treadFinish`; an item's `finish`; and a worktop's `finish`.
 
 A material name says what family of surface it is, by how it looks; the colour
 says what colour it is. So white plaster and white paint on plaster are both
@@ -1781,7 +1819,7 @@ A reader SHOULD repair, and MUST report, at least these:
 | A ring whose last point repeats its first | Drop the repeated last point. |
 | Levels not listed in ascending order of elevation | Sort them by elevation, keeping list order between equal elevations (section 13.1). |
 | A tag in a reserved namespace with a value the reader does not know, or an empty `layer:` tag | Ignore the tag. It still stops the element inheriting a value in that namespace (section 6.1): a door tagged with an unknown status has no status, not its wall's. |
-| An element with more than one tag in the same reserved namespace | Keep the first of them; ignore the others. |
+| An element with more than one tag in the same reserved namespace | Ignore all of them: the element has no value in that namespace, and does not inherit one either. |
 | Two elements, levels or views with the same `id` | Keep the first under its `id`; give each later one a new `id`. References resolve to the one kept. "First" is by this fixed order of lists, then by position within a list: `views`, `levels`, `walls`, `separators`, `openings`, `rooms`, `areas`, `stairs`, `floorOpenings`, `items`, `shapes`, `labels`, `dimensions`, `images`, `compasses`, `scaleBars`. |
 | A reference to an element of the wrong type, such as an opening whose `wall` is a separator, or a dimension `of` a room | Treat it as a dangling reference. |
 | An opening or hosted item whose wall is missing | Drop it. A hosted item MAY instead be placed at `derived.position`. |
@@ -1876,7 +1914,7 @@ A 2D reader draws the plan. It MUST:
   leaf and swing or slide direction in plan;
 - draw rooms' names (or, without a name, their use) at their points;
 - draw areas, stairs (footprint and direction of travel), floor openings,
-  items (at least as rectangles labelled with name or type), shapes, labels,
+  items (at least as rectangles labelled with name or type), worktops, shapes, labels,
   dimensions, images, compasses and scale bars;
 - place each level using its `offset`, show on each level's plan what section
   13.4 says it shows, and let the person choose which levels to show;
@@ -1893,9 +1931,10 @@ A 3D reader builds a simple 3D view. It MUST:
 - place each level at its elevation;
 - build walls to their heights, cutting openings at their sill heights and
   heights;
-- build items, at least as boxes, at their elevations;
+- build items, at least as boxes, at their elevations, and worktops as slabs
+  of their outline and thickness, with their top at their elevation;
 - build stairs from their segments, levels and rises, and cut floor openings;
-- give walls, openings, floors, stairs and items an appearance for their material
+- give walls, openings, floors, stairs, items and worktops an appearance for their material
   names, or a plain one;
 - apply the visibility rules of the view it shows (section 6.2), starting
   with the default view.
@@ -1959,6 +1998,10 @@ Deferred to a later version, or left to extensions:
 - a design brief (requirements rather than geometry);
 - trims: skirting, architraves, dado rails, picture rails and sills;
 - curved edges in rings (section 4.4), and with them curved outlines with holes;
+- rounded corners on straight-edged outlines: a radius per corner, or one for
+  every corner of a polygon, as a second form of the ring point that curved
+  edges introduce. A fillet keeps its intent when a corner moves, and is how
+  worktop and other corners are specified (for example 10 mm on every corner);
 - a change of floor height within a level, such as a sunken floor or a step
   in one room, and sloping floors;
 - label alignment other than the default (section 8).

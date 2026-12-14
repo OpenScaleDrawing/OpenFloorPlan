@@ -54,7 +54,7 @@ function jsonFiles (dir, exclude = []) {
 
 // In the order spec section 20.2 gives for resolving duplicate ids.
 const ELEMENT_LISTS = ['walls', 'separators', 'openings', 'rooms', 'areas', 'stairs', 'floorOpenings',
-  'items', 'shapes', 'labels', 'dimensions', 'images', 'compasses', 'scaleBars']
+  'items', 'worktops', 'shapes', 'labels', 'dimensions', 'images', 'compasses', 'scaleBars']
 
 // Identity and reference problems the schema cannot see (spec sections 5.1,
 // 6.2, 13, 14, 15, 17, 18, 20.2). Returns a list of { issue, detail }.
@@ -155,6 +155,7 @@ function ringIssues (doc) {
   for (const s of doc.shapes ?? []) if (s.kind === 'polygon') polygon(`shapes/${s.id}`, s)
   for (const a of doc.areas ?? []) polygon(`areas/${a.id}.polygon`, a.polygon)
   for (const f of doc.floorOpenings ?? []) polygon(`floorOpenings/${f.id}.polygon`, f.polygon)
+  for (const w of doc.worktops ?? []) polygon(`worktops/${w.id}.polygon`, w.polygon)
   for (const r of doc.rooms ?? []) polygon(`rooms/${r.id}.derived.polygon`, r.derived?.polygon)
 
   const eq = (a, b) => a[0] === b[0] && a[1] === b[1]

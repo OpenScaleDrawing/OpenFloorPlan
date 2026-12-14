@@ -26,6 +26,7 @@
     "stairs": { "type": "array", "items": { "$ref": "#/$defs/stair" } },
     "floorOpenings": { "type": "array", "items": { "$ref": "#/$defs/floorOpening" } },
     "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "worktops": { "type": "array", "items": { "$ref": "#/$defs/worktop" } },
     "extensions": { "$ref": "#/$defs/extensions" }
   },
   "$defs": {
@@ -130,7 +131,7 @@
           "type": "object",
           "properties": {
             "band": { "enum": ["back", "images", "areas", "rooms", "filledShapes", "floorOpenings", "stairs",
-                               "walls", "separators", "openings", "items", "shapes", "dimensions",
+                               "walls", "separators", "openings", "items", "worktops", "shapes", "dimensions",
                                "compasses", "scaleBars", "labels", "front"] },
             "order": { "type": "number", "default": 0 }
           }
@@ -434,6 +435,20 @@
         }
       ]
     },
+    "worktop": {
+      "allOf": [
+        { "$ref": "#/$defs/element" },
+        {
+          "required": ["polygon"],
+          "properties": {
+            "polygon": { "$ref": "#/$defs/polygon" },
+            "elevation": { "type": "number", "default": 0.9 },
+            "thickness": { "$ref": "#/$defs/positiveLength" },
+            "finish": { "$ref": "#/$defs/finish" }
+          }
+        }
+      ]
+    },
     "stairSegment": {
       "type": "object",
       "required": ["type"],
@@ -601,7 +616,7 @@
         "tag": { "type": "string" },
         "elementType": {
           "enum": ["walls", "separators", "openings", "rooms", "areas", "stairs", "floorOpenings",
-                   "items", "shapes", "labels", "dimensions", "images", "compasses", "scaleBars"]
+                   "items", "worktops", "shapes", "labels", "dimensions", "images", "compasses", "scaleBars"]
         },
         "itemCategory": { "enum": ["furniture", "fixture", "appliance", "decor", "other"] },
         "visible": { "type": "boolean" },
