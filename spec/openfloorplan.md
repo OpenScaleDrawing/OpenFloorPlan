@@ -300,8 +300,10 @@ of rings. Holes MUST lie inside the outer ring and MUST NOT overlap each other.
 **Curved edges.** In this version every edge of a ring is straight. A later
 version will allow curved edges, for example for a room bounded by a curved
 wall, by letting a ring's points be curve points (section 7.2) as well as
-plain points. Polygons, rooms, areas, footprints and floor openings will then
-all have curved outlines in the same way, holes included.
+plain points. Polygons, rooms, areas, footprints, floor openings and worktops
+will then all have curved outlines in the same way, holes included. A ring
+point may likewise carry a corner radius, rounding a corner between two
+straight edges.
 
 ## 5. Common element properties
 
@@ -1996,6 +1998,10 @@ Deferred to a later version, or left to extensions:
 - a design brief (requirements rather than geometry);
 - trims: skirting, architraves, dado rails, picture rails and sills;
 - curved edges in rings (section 4.4), and with them curved outlines with holes;
+- rounded corners on straight-edged outlines: a radius per corner, or one for
+  every corner of a polygon, as a second form of the ring point that curved
+  edges introduce. A fillet keeps its intent when a corner moves, and is how
+  worktop and other corners are specified (for example 10 mm on every corner);
 - a change of floor height within a level, such as a sunken floor or a step
   in one room, and sloping floors;
 - label alignment other than the default (section 8).
