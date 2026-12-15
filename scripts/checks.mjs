@@ -54,9 +54,11 @@ export function compileSchema () {
 // Keywords whose value is one subschema, a map of name to subschema, or an
 // array of subschemas. Any other keyword's value (const, enum, minimum,
 // required, ...) is data, not a schema.
-const SCHEMA_KEYWORDS = new Set(['not', 'if', 'then', 'else', 'items', 'additionalProperties', 'contains',
-  'propertyNames', 'unevaluatedItems', 'unevaluatedProperties', 'contentSchema'])
-const MAP_KEYWORDS = new Set(['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas'])
+const SCHEMA_KEYWORDS = new Set(['not', 'if', 'then', 'else', 'items', 'additionalItems', 'additionalProperties',
+  'contains', 'propertyNames', 'unevaluatedItems', 'unevaluatedProperties', 'contentSchema'])
+// `dependencies` is the pre-2020 spelling that Ajv2020 still compiles: an entry is a
+// subschema, or an array of property names (which is data, not a schema).
+const MAP_KEYWORDS = new Set(['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas', 'dependencies'])
 const ARRAY_KEYWORDS = new Set(['allOf', 'anyOf', 'oneOf', 'prefixItems'])
 
 // Throws unless the pointer, read with only ~0 and ~1 decoded, ends on a
