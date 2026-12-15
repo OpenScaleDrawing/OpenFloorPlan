@@ -16,6 +16,7 @@ const SCHEMA_URL = new URL('../schema/openfloorplan-0.0.1.schema.json', import.m
 
 let compiled
 let schemaId
+let schemaDoc
 
 // Reads and compiles the schema, once. Returns { ajv, validate }: the Ajv
 // instance (for errorsText, and for compiling parts of the schema) and the
@@ -46,18 +47,65 @@ export function compileSchema () {
   }
   compiled = { ajv, validate }
   schemaId = schema.$id
+  schemaDoc = schema
   return compiled
+}
+
+// Keywords whose value is one subschema, a map of name to subschema, or an
+// array of subschemas. Any other keyword's value (const, enum, minimum,
+// required, ...) is data, not a schema.
+const SCHEMA_KEYWORDS = new Set(['not', 'if', 'then', 'else', 'items', 'additionalProperties', 'contains',
+  'propertyNames', 'unevaluatedItems', 'unevaluatedProperties', 'contentSchema'])
+const MAP_KEYWORDS = new Set(['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas'])
+const ARRAY_KEYWORDS = new Set(['allOf', 'anyOf', 'oneOf', 'prefixItems'])
+
+// Throws unless the pointer, read with only ~0 and ~1 decoded, ends on a
+// subschema of the schema document.
+function requireSchemaAt (pointer, doc) {
+  const fail = () => new Error(`not a schema at ${pointer || '""'}`)
+  const tokens = pointer === '' ? [] : pointer.slice(1).split('/').map(t => t.replace(/~1/g, '/').replace(/~0/g, '~'))
+  let node = doc
+  let kind = 'schema' // what `node` is: a schema, a map of schemas, or an array of schemas
+  for (const t of tokens) {
+    if (kind === 'schema') {
+      if (node === null || typeof node !== 'object' || Array.isArray(node) || !Object.hasOwn(node, t)) {
+        throw new Error(`the schema has nothing at ${pointer}`)
+      }
+      kind = SCHEMA_KEYWORDS.has(t) ? 'schema' : MAP_KEYWORDS.has(t) ? 'map' : ARRAY_KEYWORDS.has(t) ? 'array' : 'data'
+      node = node[t]
+    } else if (kind === 'map' || kind === 'array') {
+      if (node === null || typeof node !== 'object' || !Object.hasOwn(node, t)) {
+        throw new Error(`the schema has nothing at ${pointer}`)
+      }
+      node = node[t]
+      kind = 'schema'
+    } else {
+      throw fail()
+    }
+  }
+  if (kind !== 'schema' || (typeof node !== 'boolean' && (node === null || typeof node !== 'object' || Array.isArray(node)))) {
+    throw fail()
+  }
 }
 
 // A validator for the part of the schema at a JSON pointer, written without
 // the leading "#": "/$defs/wall", or "/$defs/label/allOf/1/properties/attachment"
-// for a property or sub-object that has no definition of its own.
+// for a property or sub-object that has no definition of its own. Throws if
+// the schema has nothing at the pointer, or if the pointer ends on something
+// that is not a schema (a keyword's value such as a number, a boolean, a string
+// or an array, or a map such as "/properties").
+//
+// The pointer validates that part on its own: conditions that the enclosing
+// element puts on it (if/then, not, oneOf) are not applied. For an element's
+// own verdict use compileElement.
 export function compileAt (pointer) {
   if (typeof pointer !== 'string' || (pointer !== '' && !pointer.startsWith('/'))) {
     throw new Error(`not a JSON pointer: ${JSON.stringify(pointer)} (write it without "#")`)
   }
   const { ajv } = compileSchema()
-  const validate = ajv.getSchema(`${schemaId}#${pointer}`)
+  requireSchemaAt(pointer, schemaDoc)
+  // Ajv reads the fragment as a URI, so a literal "%" is written as "%25".
+  const validate = ajv.getSchema(`${schemaId}#${pointer.replace(/%/g, '%25')}`)
   if (!validate) throw new Error(`the schema has nothing at ${pointer}`)
   return validate
 }
@@ -68,8 +116,8 @@ export function compileElement (defName) {
 }
 
 // In the order spec section 20.2 gives for resolving duplicate ids.
-export const ELEMENT_LISTS = ['walls', 'separators', 'openings', 'rooms', 'areas', 'stairs', 'floorOpenings',
-  'items', 'worktops', 'shapes', 'labels', 'dimensions', 'images', 'compasses', 'scaleBars']
+export const ELEMENT_LISTS = Object.freeze(['walls', 'separators', 'openings', 'rooms', 'areas', 'stairs', 'floorOpenings',
+  'items', 'worktops', 'shapes', 'labels', 'dimensions', 'images', 'compasses', 'scaleBars'])
 
 // Identity and reference problems the schema cannot see (spec sections 5.1,
 // 6.2, 13, 14, 15, 17, 18, 20.2). Returns a list of { issue, detail }.

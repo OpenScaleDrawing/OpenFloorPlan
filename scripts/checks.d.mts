@@ -16,7 +16,11 @@ export declare function compileSchema (): { ajv: Ajv2020, validate: ValidateFunc
 /**
  * A validator for the part of the schema at a JSON pointer, written without
  * the leading "#" (for example "/$defs/label/allOf/1/properties/attachment").
- * Throws if the schema has nothing there.
+ * Throws if the schema has nothing there, or if the pointer ends on something
+ * that is not a schema (a keyword's value, or a map such as "/properties").
+ * The pointer validates that part on its own: conditions that the enclosing
+ * element puts on it (if/then, not, oneOf) are not applied. For an element's
+ * own verdict use compileElement.
  */
 export declare function compileAt (pointer: string): ValidateFunction
 
