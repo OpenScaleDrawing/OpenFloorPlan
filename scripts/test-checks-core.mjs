@@ -70,6 +70,24 @@ function main () {
     check(a === b && isDeepStrictEqual(aErrors, bErrors), `${at}: core and Node entry give the same schema verdict (${a ? 'valid' : 'invalid'})`)
   }
 
+  // The core's own verdicts against what the manifest expects, independent of
+  // the Node entry: every example valid and clean, every conformance case as listed.
+  const manifest = readJson(join(root, 'conformance', 'manifest.json'))
+  if (!Array.isArray(manifest.cases) || manifest.cases.length === 0) throw new Error('conformance/manifest.json lists no cases')
+  for (const [at, doc] of files.filter(([at]) => at.startsWith('examples/'))) {
+    check(c.validate(doc) && core.referenceIssues(doc).length === 0 && core.ringIssues(doc).length === 0,
+      `${at}: valid, references resolve and rings well formed by the core alone`)
+  }
+  for (const k of manifest.cases) {
+    const doc = files.find(([at]) => at === `conformance/${k.file}`)?.[1]
+    if (doc === undefined) throw new Error(`manifest lists ${k.file}, which is missing`)
+    const valid = c.validate(doc)
+    check(valid === (k.schema === 'valid'), `conformance/${k.file}: core gives schema ${valid ? 'valid' : 'invalid'}, manifest expects ${k.schema}`)
+    if (k.issue) {
+      check(core.referenceIssues(doc).some(i => i.issue === k.issue), `conformance/${k.file}: core detects ${k.issue}`)
+    }
+  }
+
   // Parts of the schema.
   const wall = files.find(([at]) => at === 'examples/01-single-room.json')?.[1]?.walls?.[0]
   if (!wall) throw new Error('examples/01-single-room.json has no wall')
