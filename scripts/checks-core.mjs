@@ -167,17 +167,31 @@ export function referenceIssues (doc) {
     }
     ref(`${at}.to`, s.to, ['levels'])
   }
-  // Loops of staircases starting on each other's landings.
-  for (const s of doc.stairs ?? []) {
-    const seen = new Set([s.id])
-    let cur = s
-    while (cur?.from !== null && typeof cur?.from === 'object') {
-      const next = stairById.get(cur.from.stair)
-      if (!next) break
-      if (seen.has(next.id)) { add('stair-loop', `stairs/${s.id} starts on a loop of landings`); break }
-      seen.add(next.id)
+  // Loops of staircases starting on each other's landings: a staircase whose
+  // chain of landings reaches a loop. Each staircase's answer is remembered,
+  // so a long chain is walked once, not once per staircase on it.
+  const reachesLoop = new Map()
+  const startsOnLoop = start => {
+    const path = []
+    const onPath = new Set()
+    let cur = start
+    let result
+    for (;;) {
+      if (reachesLoop.has(cur)) { result = reachesLoop.get(cur); break }
+      if (onPath.has(cur)) { result = true; break }
+      onPath.add(cur)
+      path.push(cur)
+      const next = cur !== null && typeof cur === 'object' && cur.from !== null && typeof cur.from === 'object'
+        ? stairById.get(cur.from.stair)
+        : undefined
+      if (!next) { result = false; break }
       cur = next
     }
+    for (const n of path) reachesLoop.set(n, result)
+    return result
+  }
+  for (const s of doc.stairs ?? []) {
+    if (s !== null && typeof s === 'object' && startsOnLoop(s)) add('stair-loop', `stairs/${s.id} starts on a loop of landings`)
   }
 
   for (const f of doc.floorOpenings ?? []) ref(`floorOpenings/${f.id}.stair`, f.stair, ['stairs'])

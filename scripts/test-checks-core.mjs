@@ -88,6 +88,22 @@ function main () {
     }
   }
 
+  // Stair loops: the same verdicts as a plain walk, and a long chain in linear time.
+  const stair = (id, from) => ({ id, from })
+  const loops = doc => core.referenceIssues(doc).filter(i => i.issue === 'stair-loop').map(i => i.detail)
+  check(isDeepStrictEqual(loops({ stairs: [stair('a', { stair: 'b', segment: 0 }), stair('b', { stair: 'a', segment: 0 }), stair('c', { stair: 'a', segment: 0 }), stair('d', 'ground')] }),
+    ['stairs/a starts on a loop of landings', 'stairs/b starts on a loop of landings', 'stairs/c starts on a loop of landings']),
+  'stair-loop: both stairs of a loop and a stair leading into it, not a stair on a level')
+  check(loops({ stairs: [stair('s', { stair: 's', segment: 0 })] }).length === 1, 'stair-loop: a stair on its own landing')
+  {
+    const n = 20000
+    const chain = { stairs: Array.from({ length: n }, (_, i) => stair(`s${i}`, i + 1 < n ? { stair: `s${i + 1}`, segment: 0 } : 'ground')) }
+    const t0 = performance.now()
+    const found = loops(chain).length
+    const ms = performance.now() - t0
+    check(found === 0 && ms < 2000, `stair-loop: a chain of ${n} stairs is checked in ${Math.round(ms)} ms (limit 2000) with no loop`)
+  }
+
   // Parts of the schema.
   const wall = files.find(([at]) => at === 'examples/01-single-room.json')?.[1]?.walls?.[0]
   if (!wall) throw new Error('examples/01-single-room.json has no wall')
