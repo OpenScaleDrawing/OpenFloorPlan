@@ -44,7 +44,7 @@ The smallest valid file is:
 | `schema/` | The JSON Schema (draft 2020-12). |
 | `examples/` | Small, valid example files. |
 | `conformance/` | Broken files, with what a reader must do with each. |
-| `scripts/` | `validate.mjs`, which checks the examples and conformance files against the schema, checks ids, references and rings, and prints warnings (spec section 20.4) separately from the results. |
+| `scripts/` | `validate.mjs`, which checks the examples and conformance files against the schema, checks ids, references and rings, and prints warnings (spec section 20.4) separately from the results. The checks themselves are in `checks.mjs`, which other tools can import as `openfloorplan-spec/checks`. |
 
 To run the checks (Node.js 18 or later):
 
