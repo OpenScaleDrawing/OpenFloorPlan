@@ -40,19 +40,19 @@
     { "id": "window-living", "wall": "w3", "kind": "window", "anchor": "start", "position": 1.6,
       "width": 1.8, "sillHeight": 0.6, "height": 1.5, "operation": "fixed" },
     { "id": "window-kitchen", "wall": "w4", "kind": "window", "anchor": "start", "position": 2.0,
-      "width": 1.0, "operation": "tiltAndTurn" }
+      "width": 1.0, "operation": "topHung" }
   ],
   "rooms": [
-    { "id": "room-kitchen", "name": "Kitchen", "use": "kitchen", "point": [1.3, 2],
+    { "id": "room-kitchen", "name": "Kitchen", "use": "kitchen", "point": [1.6, 0.8],
       "floorFinish": { "material": "tile" },
       "derived": { "area": 10.4 } },
-    { "id": "room-living", "name": "Living room", "use": "living", "point": [4.3, 2],
+    { "id": "room-living", "name": "Living room", "use": "living", "point": [3.6, 0.8],
       "floorFinish": { "material": "wood", "color": "#b08a5e" },
       "derived": { "area": 13.6 } }
   ],
   "worktops": [
     { "id": "worktop-1", "tags": ["Furniture"],
-      "polygon": { "outer": [[0, 0.7], [0.62, 0.7], [0.62, 1.9], [0, 1.9]] },
+      "polygon": { "outer": [[0, 0.7], [0.6, 0.7], [0.6, 1.9], [0, 1.9]] },
       "finish": { "material": "wood", "color": "#c49a6c" } }
   ],
   "items": [
