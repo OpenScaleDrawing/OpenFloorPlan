@@ -2,10 +2,6 @@
   "openfloorplan": "0.0.1",
   "metadata": {"name":"City-center apartment","description":"A modern apartment on the angled street corner of a larger building, about 83 square metres (890 square feet) inside: two bedrooms, one with an en suite; a bathroom; and an open-plan living, dining and kitchen room. Windows are on two sides only. The other two sides are a neighbouring apartment and a shared corridor. An invented design, not a survey or copy of a real one. Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.","created":"2026-12-21T00:00:00Z","generator":{"tool":"Claude Code","model":"claude-opus-5-5"}},
   "displayUnits": "m",
-  "labels": [
-    {"id":"label-corridor","text":"Shared corridor","size":0.18,"position":[5.5,-0.55]},
-    {"id":"label-neighbour","text":"Neighbouring apartment","size":0.18,"position":[-0.6,3.8],"rotation":270}
-  ],
   "scaleBars": [
     {"id":"scale-1","position":[1.2,-1.1],"length":2}
   ],
