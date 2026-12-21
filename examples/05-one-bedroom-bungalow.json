@@ -125,8 +125,6 @@
   "items": [
     { "id": "unit-east", "type": "kitchenCabinet", "position": [-0.3, -0.24], "width": 2.2, "depth": 0.6, "height": 0.88,
       "rotation": 90, "finish": { "color": "#654321" } },
-    { "id": "unit-corner", "name": "Corner unit", "type": "other", "position": [-0.3, 1.16], "width": 0.6, "depth": 0.6,
-      "height": 0.88, "finish": { "color": "#654321" } },
     { "id": "unit-peninsula", "type": "kitchenCabinet", "position": [-1.2, 1.16], "width": 1.2, "depth": 0.6, "height": 0.88,
       "finish": { "color": "#654321" } },
     { "id": "unit-south", "type": "kitchenCabinet", "position": [-0.45, -2.05], "width": 0.9, "depth": 0.3, "height": 0.88,
@@ -164,8 +162,6 @@
       "finish": { "color": "#ffffff" } },
     { "id": "bathroom-unit-east", "type": "cupboard", "position": [-0.2, -4.39], "width": 1.54, "depth": 0.56,
       "height": 0.8, "rotation": 90, "finish": { "color": "#bbaa88" } },
-    { "id": "bathroom-unit-corner", "name": "Corner unit", "type": "other", "position": [-0.2, -5.39], "width": 0.56,
-      "depth": 0.46, "height": 0.8, "finish": { "color": "#bbaa88" } },
     { "id": "bathroom-unit-south", "type": "cupboard", "position": [-1.125, -5.39], "width": 1.29,
       "depth": 0.46, "height": 0.8, "rotation": 180, "finish": { "color": "#bbaa88" } },
     { "id": "basin", "type": "basin", "position": [-0.2, -4.67], "width": 0.5, "depth": 0.36, "height": 0.2, "elevation": 0.6,
