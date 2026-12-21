@@ -7,7 +7,7 @@
     {"id":"mezzanine","name":"Mezzanine","elevation":2.7,"height":2.5,"offset":[8.5,0]}
   ],
   "labels": [
-    {"id":"label-void","text":"Open to living area below","size":0.18,"level":"mezzanine","position":[3.25,7.3]}
+    {"id":"label-void","text":"VOID","size":0.2,"level":"mezzanine","position":[3.25,7.3]}
   ],
   "scaleBars": [
     {"id":"scale-1","position":[1.2,-0.8],"length":2}
