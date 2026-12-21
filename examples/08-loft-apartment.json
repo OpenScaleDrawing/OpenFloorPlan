@@ -87,8 +87,9 @@
     {"id":"bedside-1","type":"bedsideTable","level":"mezzanine","position":[3.73,2.12],"width":0.4,"depth":0.4,"height":0.5,"rotation":180},
     {"id":"bedside-2","type":"bedsideTable","level":"mezzanine","position":[5.67,2.12],"width":0.4,"depth":0.4,"height":0.5,"rotation":180},
     {"id":"wardrobe","type":"wardrobe","level":"mezzanine","position":[1.4,0.32],"width":2.6,"depth":0.6,"height":2.2,"rotation":180},
-    {"id":"bath","type":"bath","level":"mezzanine","position":[5.62,0.4],"width":1.7,"depth":0.75,"height":0.55,"rotation":180},
-    {"id":"shower","type":"shower","level":"mezzanine","position":[6.05,1.35],"width":0.9,"depth":0.9,"height":2.1,"rotation":90},
+    {"id":"bath","type":"bath","level":"mezzanine","position":[5.65,0.375],"width":1.7,"depth":0.75,"height":0.55,"rotation":180},
+    {"id":"shower","type":"shower","level":"mezzanine","position":[6.05,1.275],"width":1.05,"depth":0.9,"height":2.1,"rotation":90},
+    {"id":"bathroom-cupboard","type":"cupboard","level":"mezzanine","position":[3.375,0.25],"width":0.95,"depth":0.5,"height":2,"rotation":180},
     {"id":"bathroom-toilet","type":"toilet","level":"mezzanine","position":[4.3,0.29],"width":0.38,"depth":0.55,"height":0.8,"rotation":180},
     {"id":"bathroom-basin","type":"basin","level":"mezzanine","position":[4.45,1.57],"width":0.8,"depth":0.45,"height":0.15,"elevation":0.7}
   ]
