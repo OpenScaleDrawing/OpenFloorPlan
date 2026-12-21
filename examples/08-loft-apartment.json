@@ -50,17 +50,20 @@
     {"id":"void","name":"Double-height living area","level":"mezzanine","stair":"stairs","polygon":{"outer":[[0,4.6],[6.5,4.6],[6.5,10],[0,10]]}}
   ],
   "worktops": [
-    {"id":"worktop-units","level":"main","polygon":{"outer":[[5.88,1.26],[6.5,1.26],[6.5,4.26],[5.88,4.26]]},"finish":{"material":"stone","color":"#f2f2f0"}},
+    {"id":"worktop-units","level":"main","polygon":{"outer":[[5.45,0],[6.5,0],[6.5,4.26],[5.88,4.26],[5.88,0.62],[5.45,0.62]]},"finish":{"material":"stone","color":"#f2f2f0"}},
+    {"id":"worktop-washing-machine","level":"main","polygon":{"outer":[[3.6,0],[4.24,0],[4.24,0.62],[3.6,0.62]]},"finish":{"material":"stone","color":"#f2f2f0"}},
     {"id":"worktop-island","level":"main","polygon":{"outer":[[3.9,1.72],[4.98,1.72],[4.98,3.78],[3.9,3.78]]},"finish":{"material":"stone","color":"#f2f2f0"}}
   ],
   "items": [
     {"id":"coats","type":"wardrobe","level":"main","position":[0.3,1.95],"width":1.4,"depth":0.6,"height":2.2,"rotation":270},
     {"id":"wc-toilet","type":"toilet","level":"main","position":[3.05,0.29],"width":0.38,"depth":0.55,"height":0.8,"rotation":180},
     {"id":"wc-basin","type":"basin","level":"main","position":[2.24,0.55],"width":0.42,"depth":0.28,"height":0.15,"rotation":270,"elevation":0.7},
-    {"id":"fridge","type":"fridgeFreezer","level":"main","position":[6.17,0.33],"width":0.6,"depth":0.65,"height":1.8,"rotation":90},
-    {"id":"oven-unit","type":"kitchenCabinet","level":"main","position":[6.2,0.96],"width":0.6,"depth":0.6,"height":2.2,"rotation":90},
-    {"id":"oven","type":"oven","level":"main","position":[6.2,0.96],"width":0.6,"depth":0.6,"height":0.6,"rotation":90,"elevation":0.8},
-    {"id":"units","type":"kitchenCabinet","level":"main","position":[6.2,2.76],"width":3,"depth":0.6,"height":0.87,"rotation":90},
+    {"id":"washing-machine","type":"washingMachine","level":"main","position":[3.92,0.31],"width":0.6,"depth":0.6,"height":0.85,"rotation":180},
+    {"id":"fridge","type":"fridgeFreezer","level":"main","position":[4.55,0.335],"width":0.6,"depth":0.65,"height":1.8,"rotation":180},
+    {"id":"oven-unit","type":"kitchenCabinet","level":"main","position":[5.15,0.3],"width":0.6,"depth":0.6,"height":2.2,"rotation":180},
+    {"id":"oven","type":"oven","level":"main","position":[5.15,0.3],"width":0.6,"depth":0.6,"height":0.6,"rotation":180,"elevation":0.8},
+    {"id":"units-south","type":"kitchenCabinet","level":"main","position":[5.675,0.3],"width":0.45,"depth":0.6,"height":0.87,"rotation":180},
+    {"id":"units-east","type":"kitchenCabinet","level":"main","position":[6.2,2.43],"width":3.66,"depth":0.6,"height":0.87,"rotation":90},
     {"id":"sink","type":"kitchenSink","level":"main","position":[6.2,1.85],"width":0.8,"depth":0.5,"height":0.2,"rotation":90,"elevation":0.7},
     {"id":"dishwasher","type":"dishwasher","level":"main","position":[6.2,2.65],"width":0.6,"depth":0.6,"height":0.85,"rotation":90},
     {"id":"hob","type":"stovetop","level":"main","position":[6.2,3.55],"width":0.6,"depth":0.52,"height":0.02,"rotation":90,"elevation":0.9},
