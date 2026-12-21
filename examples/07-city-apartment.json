@@ -1,9 +1,12 @@
 {
   "openfloorplan": "0.0.1",
-  "metadata": {"name":"City-center apartment","description":"A modern apartment on the angled street corner of a larger building, about 83 square metres (890 square feet) inside: two bedrooms, one with an en suite; a bathroom; and an open-plan living, dining and kitchen room. Windows are on two sides only. The other two sides are a neighbouring apartment and a shared corridor. An invented design, not a survey or copy of a real one. Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.","created":"2026-12-21T00:00:00Z","generator":{"tool":"Claude Code","model":"claude-opus-5-5"}},
+  "metadata": {"name":"City-center apartment","description":"A modern apartment on the angled street corner of a larger building, about 83 square metres (890 square feet) inside: two bedrooms, one with an en suite; a bathroom; and an open-plan living, dining and kitchen room. Windows are on two sides only. The other two sides are a neighbouring apartment and a shared corridor. An invented design, not a survey or copy of a real one. Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.","created":"2026-12-21T00:00:00Z","generator":{"tool":"Claude Code","model":"claude-opus-5-5"},"northAngle":213},
   "displayUnits": "m",
   "scaleBars": [
-    {"id":"scale-1","position":[1.2,-1.1],"length":2}
+    {"id":"scale-1","position":[2.5,-0.95],"length":5,"divisions":5}
+  ],
+  "compasses": [
+    {"id":"north","position":[10.5,-1.05],"size":1.1}
   ],
   "walls": [
     {"id":"w-party","name":"Wall to neighbouring apartment","start":[0,0],"end":[0,7.6],"leftWidth":0.25,"rightWidth":0,"material":{"material":"concrete"},"connections":[{"at":"end","to":"w-rear","toEnd":"start"}]},
@@ -11,14 +14,14 @@
     {"id":"w-corner","name":"Outside wall, angled corner","start":[9.8,7.6],"end":[11,6.4],"leftWidth":0.3,"rightWidth":0,"material":{"material":"concrete"},"connections":[{"at":"end","to":"w-side","toEnd":"start"}]},
     {"id":"w-side","name":"Outside wall, side","start":[11,6.4],"end":[11,0],"leftWidth":0.3,"rightWidth":0,"material":{"material":"concrete"},"connections":[{"at":"end","to":"w-corridor","toEnd":"start"}]},
     {"id":"w-corridor","name":"Wall to shared corridor","start":[11,0],"end":[0,0],"leftWidth":0.2,"rightWidth":0,"material":{"material":"concrete"},"connections":[{"at":"end","to":"w-party","toEnd":"start"}]},
-    {"id":"w-living-west","name":"Living room west wall","start":[6.25,0],"end":[6.25,7.6],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-corridor"},{"at":"end","to":"w-rear"}]},
-    {"id":"w-baths-north","name":"Wall north of bathrooms","start":[0,2.65],"end":[4.25,2.65],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-party"},{"at":"end","to":"w-bathroom-east","toEnd":"end"}]},
-    {"id":"w-bathroom-east","name":"Bathroom east wall","start":[4.25,0],"end":[4.25,2.65],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-corridor"}]},
-    {"id":"w-between-baths","name":"Wall between en suite and bathroom","start":[2.15,0],"end":[2.15,2.65],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-corridor"},{"at":"end","to":"w-baths-north"}]},
-    {"id":"w-bed1-east","name":"Bedroom 1 east wall","start":[3.35,2.65],"end":[3.35,7.6],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-baths-north"},{"at":"end","to":"w-rear"}]},
-    {"id":"w-bed2-south","name":"Bedroom 2 south wall","start":[3.35,3.85],"end":[6.25,3.85],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-bed1-east"},{"at":"end","to":"w-living-west"}]},
-    {"id":"w-cupboard-west","name":"Utility cupboard west wall","start":[5.45,0],"end":[5.45,1.45],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-corridor"},{"at":"end","to":"w-cupboard-north","toEnd":"start"}]},
-    {"id":"w-cupboard-north","name":"Utility cupboard north wall","start":[5.45,1.45],"end":[6.25,1.45],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"end","to":"w-living-west"}]}
+    {"id":"w-living-left","name":"Living room left wall","start":[6.25,0],"end":[6.25,7.6],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-corridor"},{"at":"end","to":"w-rear"}]},
+    {"id":"w-baths-rear","name":"Wall behind bathrooms","start":[0,2.65],"end":[4.25,2.65],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-party"},{"at":"end","to":"w-bathroom-right","toEnd":"end"}]},
+    {"id":"w-bathroom-right","name":"Bathroom right wall","start":[4.25,0],"end":[4.25,2.65],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-corridor"}]},
+    {"id":"w-between-baths","name":"Wall between en suite and bathroom","start":[2.15,0],"end":[2.15,2.65],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-corridor"},{"at":"end","to":"w-baths-rear"}]},
+    {"id":"w-bed1-right","name":"Bedroom 1 right wall","start":[3.35,2.65],"end":[3.35,7.6],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-baths-rear"},{"at":"end","to":"w-rear"}]},
+    {"id":"w-bed2-front","name":"Bedroom 2 front wall","start":[3.35,3.85],"end":[6.25,3.85],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-bed1-right"},{"at":"end","to":"w-living-left"}]},
+    {"id":"w-cupboard-left","name":"Utility cupboard left wall","start":[5.45,0],"end":[5.45,1.45],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"start","to":"w-corridor"},{"at":"end","to":"w-cupboard-rear","toEnd":"start"}]},
+    {"id":"w-cupboard-rear","name":"Utility cupboard rear wall","start":[5.45,1.45],"end":[6.25,1.45],"leftWidth":0.05,"rightWidth":0.05,"connections":[{"at":"end","to":"w-living-left"}]}
   ],
   "openings": [
     {"id":"front-door","name":"Apartment door","wall":"w-corridor","kind":"door","position":6.1,"width":0.9,"height":2.1,"hingeEnd":"end","swingSide":"right"},
@@ -28,12 +31,12 @@
     {"id":"corner-window","wall":"w-corner","kind":"window","position":0.8485,"width":1.2,"sillHeight":0.3,"height":2,"finish":{"material":"metal","color":"#2f3336"}},
     {"id":"living-window","wall":"w-side","kind":"window","position":1.9,"width":1.8,"sillHeight":0.9,"height":1.4,"leaves":2,"operation":"tiltAndTurn","openFraction":0,"finish":{"material":"metal","color":"#2f3336"}},
     {"id":"kitchen-window","wall":"w-side","kind":"window","position":4.8,"width":1,"sillHeight":1.1,"height":1.2,"operation":"tiltAndTurn","openFraction":0,"finish":{"material":"metal","color":"#2f3336"}},
-    {"id":"living-door","name":"Living room door","wall":"w-living-west","kind":"door","position":3.2,"width":0.9,"glazed":true,"hingeEnd":"end","swingSide":"right"},
-    {"id":"bed1-door","name":"Bedroom 1 door","wall":"w-bed1-east","kind":"door","position":0.55,"width":0.8},
-    {"id":"bed2-door","name":"Bedroom 2 door","wall":"w-bed2-south","kind":"door","position":2.25,"width":0.8,"hingeEnd":"end"},
-    {"id":"ensuite-door","name":"En suite door","wall":"w-baths-north","kind":"door","position":1.6,"width":0.75,"hingeEnd":"end","swingSide":"right"},
-    {"id":"bathroom-door","name":"Bathroom door","wall":"w-bathroom-east","kind":"door","position":1.9,"width":0.8},
-    {"id":"utility-doors","name":"Utility cupboard doors","wall":"w-cupboard-north","kind":"door","position":0.4,"width":0.64,"leaves":2}
+    {"id":"living-door","name":"Living room door","wall":"w-living-left","kind":"door","position":3.2,"width":0.9,"glazed":true,"hingeEnd":"end","swingSide":"right"},
+    {"id":"bed1-door","name":"Bedroom 1 door","wall":"w-bed1-right","kind":"door","position":0.55,"width":0.8},
+    {"id":"bed2-door","name":"Bedroom 2 door","wall":"w-bed2-front","kind":"door","position":2.25,"width":0.8,"hingeEnd":"end"},
+    {"id":"ensuite-door","name":"En suite door","wall":"w-baths-rear","kind":"door","position":1.6,"width":0.75,"hingeEnd":"end","swingSide":"right"},
+    {"id":"bathroom-door","name":"Bathroom door","wall":"w-bathroom-right","kind":"door","position":1.9,"width":0.8},
+    {"id":"utility-doors","name":"Utility cupboard doors","wall":"w-cupboard-rear","kind":"door","position":0.4,"width":0.64,"leaves":2}
   ],
   "rooms": [
     {"id":"living","name":"Living, dining and kitchen","use":"living","point":[8.45,3.23],"floorFinish":{"material":"wood"}},
@@ -70,7 +73,7 @@
     {"id":"rug","type":"rug","position":[8.6,4.35],"width":1.6,"depth":1.6,"height":0.01,"rotation":90},
     {"id":"coffee-table","type":"coffeeTable","position":[8.6,4.35],"width":1,"depth":0.5,"height":0.4,"rotation":90},
     {"id":"tv-unit","type":"tvUnit","position":[6.5,4.55],"width":1.6,"depth":0.4,"height":0.45,"rotation":270},
-    {"id":"tv","type":"tv","width":1.25,"depth":0.08,"height":0.72,"elevation":1,"host":{"wall":"w-living-west","position":4.55,"face":"right"},"derived":{"position":[6.34,4.55],"rotation":270}},
+    {"id":"tv","type":"tv","width":1.25,"depth":0.08,"height":0.72,"elevation":1,"host":{"wall":"w-living-left","position":4.55,"face":"right"},"derived":{"position":[6.34,4.55],"rotation":270}},
     {"id":"bed-1","type":"kingBed","position":[1.02,5.6],"width":1.5,"depth":2,"height":1,"rotation":270},
     {"id":"bedside-1","type":"bedsideTable","position":[0.22,4.63],"width":0.4,"depth":0.4,"height":0.5,"rotation":270},
     {"id":"bedside-2","type":"bedsideTable","position":[0.22,6.57],"width":0.4,"depth":0.4,"height":0.5,"rotation":270},
