@@ -31,7 +31,7 @@
     {"id":"corner-window","wall":"w-corner","kind":"window","position":0.8485,"width":1.2,"sillHeight":0.3,"height":2,"finish":{"material":"metal","color":"#2f3336"}},
     {"id":"living-window","wall":"w-side","kind":"window","position":1.9,"width":1.8,"sillHeight":0.9,"height":1.4,"leaves":2,"operation":"tiltAndTurn","openFraction":0,"finish":{"material":"metal","color":"#2f3336"}},
     {"id":"kitchen-window","wall":"w-side","kind":"window","position":4.8,"width":1,"sillHeight":1.1,"height":1.2,"operation":"tiltAndTurn","openFraction":0,"finish":{"material":"metal","color":"#2f3336"}},
-    {"id":"living-door","name":"Living room door","wall":"w-living-left","kind":"door","position":3.2,"width":0.9,"glazed":true,"hingeEnd":"end","swingSide":"right"},
+    {"id":"living-door","name":"Living room door","wall":"w-living-left","kind":"door","position":3.2,"width":0.9,"hingeEnd":"end","swingSide":"right"},
     {"id":"bed1-door","name":"Bedroom 1 door","wall":"w-bed1-right","kind":"door","position":0.55,"width":0.8},
     {"id":"bed2-door","name":"Bedroom 2 door","wall":"w-bed2-front","kind":"door","position":2.25,"width":0.8,"hingeEnd":"end"},
     {"id":"ensuite-door","name":"En suite door","wall":"w-baths-rear","kind":"door","position":1.6,"width":0.75,"hingeEnd":"end","swingSide":"right"},
